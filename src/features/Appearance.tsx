@@ -1,0 +1,361 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { request, ApiError, errorMessage, type Choice } from "../lib/api";
+import {
+  DEFAULT_THEME,
+  FONT_OPTIONS,
+  validTheme,
+  onColor,
+  type Theme,
+  type AppearanceRecord,
+} from "../lib/theme";
+const brands = [
+  "#1c75d8",
+  "#169b62",
+  "#6f4527",
+  "#514373",
+  "#be5809",
+  "#25292f",
+];
+const accents = ["#43a047", "#0b968d", "#d89b00", "#c64815"];
+export function Appearance({
+  choice,
+  csrf,
+  onPreview,
+  onSaved,
+  onAccessDenied,
+}: {
+  choice: Choice;
+  csrf: string;
+  onPreview: (theme: Theme | null) => void;
+  onSaved: (record: AppearanceRecord) => void;
+  onAccessDenied: () => void;
+}) {
+  const [saved, setSaved] = useState<AppearanceRecord | null>(null),
+    [draft, setDraft] = useState<Theme>(DEFAULT_THEME),
+    [canManage, setCanManage] = useState(false),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [notice, setNotice] = useState(""),
+    [pending, setPending] = useState<{
+      operationId: string;
+      version: number;
+      theme: Theme;
+    } | null>(null);
+  const previewRef = useRef(onPreview);
+  previewRef.current = onPreview;
+  const q = new URLSearchParams({
+    schoolId: choice.schoolId,
+    workspace: choice.workspace,
+    legacy: String(choice.legacy),
+  }).toString();
+  function failure(e: unknown) {
+    setError(errorMessage(e));
+    if (e instanceof ApiError && [401, 403, 423].includes(e.status))
+      onAccessDenied();
+  }
+  async function load(signal?: AbortSignal) {
+    const r = await request<AppearanceRecord & { canManage: boolean }>(
+      "/web/appearance?" + q,
+      { signal: signal ?? AbortSignal.timeout(15000) },
+    );
+    setSaved(r);
+    setDraft(r.theme);
+    setCanManage(r.canManage);
+    onSaved(r);
+    return r;
+  }
+  useEffect(() => {
+    const c = new AbortController();
+    setBusy(true);
+    void load(AbortSignal.any([c.signal, AbortSignal.timeout(15000)]))
+      .catch((e) => {
+        if (!c.signal.aborted) failure(e);
+      })
+      .finally(() => {
+        if (!c.signal.aborted) setBusy(false);
+      });
+    return () => {
+      c.abort();
+      previewRef.current(null);
+    };
+  }, [q]);
+  useEffect(() => {
+    if (saved && validTheme(draft)) onPreview(draft);
+  }, [draft, saved, onPreview]);
+  const valid = validTheme(draft),
+    dirty =
+      saved &&
+      Object.keys(DEFAULT_THEME).some(
+        (k) => saved.theme[k as keyof Theme] !== draft[k as keyof Theme],
+      );
+  const disabled = busy || !canManage || !!pending;
+  async function save(e?: FormEvent) {
+    e?.preventDefault();
+    if (!saved || !valid) return;
+    const body = pending ?? {
+      operationId: crypto.randomUUID(),
+      version: saved.version,
+      theme: draft,
+    };
+    setPending(body);
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await request<AppearanceRecord>(
+        "/web/appearance/commands?" + q,
+        { method: "POST", csrf, body, signal: AbortSignal.timeout(15000) },
+      );
+      setSaved(result);
+      setDraft(result.theme);
+      onSaved(result);
+      setPending(null);
+      setNotice(
+        "School theme saved. Other users receive it on their next refresh.",
+      );
+    } catch (e) {
+      failure(e);
+      if (e instanceof ApiError && e.status < 500) {
+        setPending(null);
+        if (e.code === "STALE_APPEARANCE")
+          setNotice(
+            "Your preview has not been saved. Reload the saved theme before making another change.",
+          );
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+  function colorSection(
+    key: "primary" | "accent" | "background" | "surface",
+    title: string,
+    description: string,
+    presets: string[],
+  ) {
+    return (
+      <section className="appearance-section">
+        <h3>{title}</h3>
+        <p className="text-secondary">{description}</p>
+        <div className="appearance-colors">
+          {presets.map((color) => (
+            <button
+              key={color}
+              type="button"
+              className="appearance-swatch"
+              aria-label={title + " " + color}
+              aria-pressed={draft[key] === color}
+              style={{ backgroundColor: color, color: onColor(color) }}
+              disabled={disabled}
+              onClick={() => {
+                setDraft({ ...draft, [key]: color });
+                setNotice("");
+              }}
+            >
+              {draft[key] === color ? "✓" : ""}
+            </button>
+          ))}
+          <label className="appearance-picker">
+            <span className="sr-only">{title} picker</span>
+            <input
+              type="color"
+              aria-label={title + " picker"}
+              value={
+                /^#[0-9a-f]{6}$/i.test(draft[key]) ? draft[key] : "#ffffff"
+              }
+              disabled={disabled}
+              onChange={(e) => {
+                setDraft({ ...draft, [key]: e.target.value });
+                setNotice("");
+              }}
+            />
+          </label>
+          <label className="appearance-hex">
+            <span className="sr-only">{title} hex value</span>
+            <input
+              aria-label={title + " hex value"}
+              value={draft[key]}
+              pattern="#[a-fA-F0-9]{6}"
+              maxLength={7}
+              required
+              disabled={disabled}
+              spellCheck={false}
+              onChange={(e) => {
+                setDraft({ ...draft, [key]: e.target.value.toLowerCase() });
+                setNotice("");
+              }}
+            />
+          </label>
+        </div>
+      </section>
+    );
+  }
+  return (
+    <section
+      className="institution-feature appearance-feature"
+      aria-label="School appearance"
+    >
+      <div className="panel appearance-panel">
+        <header className="appearance-intro">
+          <h2>Appearance</h2>
+          <p className="text-secondary">
+            Make Scholar feel like your school. Preview changes throughout the
+            app, then save them for everyone.
+          </p>
+        </header>
+        {error && (
+          <p className="alert" role="alert">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p className="notice" role="status">
+            {notice}
+          </p>
+        )}
+        {!saved && (
+          <p role="status">
+            {busy
+              ? "Loading school theme…"
+              : "The school theme could not be loaded."}
+          </p>
+        )}
+        {saved && (
+          <form onSubmit={(e) => void save(e)}>
+            {colorSection(
+              "primary",
+              "Brand color",
+              "Drives navigation, buttons, links and active states as one consistent color family.",
+              brands,
+            )}
+            {colorSection(
+              "accent",
+              "Accent color",
+              "Used for positive badges, highlights and supporting accents.",
+              accents,
+            )}
+            <section className="appearance-section">
+              <h3>Font</h3>
+              <p className="text-secondary">
+                Applies to headings, body text, forms and navigation. Fonts are
+                included with Scholar.
+              </p>
+              <div className="appearance-fonts">
+                {FONT_OPTIONS.map((font) => (
+                  <button
+                    type="button"
+                    key={font.id}
+                    className={
+                      "appearance-font" +
+                      (draft.font === font.id ? " selected" : "")
+                    }
+                    style={{ fontFamily: font.family }}
+                    aria-pressed={draft.font === font.id}
+                    disabled={disabled}
+                    onClick={() => {
+                      setDraft({ ...draft, font: font.id });
+                      setNotice("");
+                    }}
+                  >
+                    {font.name}
+                    {font.id === DEFAULT_THEME.font ? " (Default)" : ""}
+                    <span aria-hidden="true">
+                      {draft.font === font.id ? "✓" : ""}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+            {colorSection(
+              "background",
+              "Page background",
+              "The canvas behind pages and panels.",
+              ["#f5f8f6", "#f4f5f8", "#faf7f0", "#111827"],
+            )}
+            {colorSection(
+              "surface",
+              "Cards & lists",
+              "Background for cards, tables, forms and menus. Text contrast is generated automatically.",
+              ["#ffffff", "#fcfaf5", "#f0f3f8", "#1f2937"],
+            )}
+            <section className="appearance-section">
+              <h3>Theme preview</h3>
+              <div className="appearance-preview bg-background">
+                <div className="appearance-preview-heading">
+                  <strong className="text-primary">
+                    Your school, your style
+                  </strong>
+                  <span className="appearance-badge bg-accent text-on-accent">
+                    Active
+                  </span>
+                </div>
+                <div className="appearance-preview-card bg-surface border-theme">
+                  <p>Buttons, panels and text share the same theme.</p>
+                  <p className="text-secondary">
+                    Secondary text stays readable.
+                  </p>
+                  <div className="appearance-preview-actions">
+                    <button
+                      type="button"
+                      className="bg-primary text-on-primary"
+                    >
+                      Primary action
+                    </button>
+                    <button type="button" className="secondary">
+                      Secondary action
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <footer className="appearance-footer">
+              <p className="text-secondary">
+                {!valid
+                  ? "Enter full six-digit hex colors, for example #169b62."
+                  : dirty
+                    ? "Unsaved preview — leaving this tab restores the saved school theme."
+                    : "Your school theme is up to date."}
+              </p>
+              <div>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy || !!pending}
+                  onClick={() => {
+                    setBusy(true);
+                    setError("");
+                    setNotice("");
+                    void load()
+                      .catch(failure)
+                      .finally(() => setBusy(false));
+                  }}
+                >
+                  Reload saved theme
+                </button>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={disabled}
+                  onClick={() => {
+                    setDraft({ ...DEFAULT_THEME });
+                    setNotice(
+                      "Default theme is previewed. Save to apply it to the school.",
+                    );
+                  }}
+                >
+                  Reset to default
+                </button>
+                <button
+                  disabled={
+                    busy || !canManage || !valid || (!dirty && !pending)
+                  }
+                >
+                  {busy ? "Saving…" : pending ? "Retry save" : "Save theme"}
+                </button>
+              </div>
+            </footer>
+          </form>
+        )}
+      </div>
+    </section>
+  );
+}

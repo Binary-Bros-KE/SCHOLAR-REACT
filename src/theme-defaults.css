@@ -1,0 +1,35 @@
+:root {
+  --color-primary: #08745d;
+  --color-on-primary: #ffffff;
+  --color-primary-hover: #076450;
+  --color-primary-text: #08745d;
+  --color-primary-soft: #e6f1ef;
+  --color-accent: #139c70;
+  --color-on-accent: #111827;
+  --color-accent-text: #138261;
+  --color-accent-soft: #e3f3ee;
+  --color-background: #f5f8f6;
+  --color-background-text: #111827;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f5f9f9;
+  --color-text: #111827;
+  --color-secondary: #6b7079;
+  --color-border: #d4d5d8;
+  --color-focus: #08745d;
+  --color-sidebar: #03251e;
+  --color-sidebar-text: #ffffff;
+  --color-sidebar-muted: #b8c2c0;
+  --color-sidebar-line: #47605b;
+  --color-sidebar-hover: #173630;
+  --color-sidebar-active: #08745d;
+  --color-sidebar-active-text: #ffffff;
+  --color-danger: #b42318;
+  --color-danger-text: #b42318;
+  --color-danger-soft: #f9eded;
+  --color-warning: #b77908;
+  --color-warning-text: #9e6a0d;
+  --color-warning-soft: #f8f2e6;
+  --color-shadow: #02171322;
+  --color-overlay: #02171366;
+  --font-body: "DM Sans", "Segoe UI", sans-serif;
+}

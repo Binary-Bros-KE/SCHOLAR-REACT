@@ -1,0 +1,1 @@
+Locally hosted Latin subsets from Google Fonts (fonts.googleapis.com / fonts.gstatic.com). Family licenses are included beside the files. Regenerate explicitly from REACT with: node scripts/fetch-theme-fonts.mjs
