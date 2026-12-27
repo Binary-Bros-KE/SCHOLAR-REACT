@@ -737,7 +737,8 @@ svg {
   position: absolute;
   left: 10px;
   top: 17px;
-  bottom: 17px;
+  /* Runs on past the last node and stops short, as if the chain continues. */
+  bottom: -6px;
   width: 1px;
   background: var(--color-sidebar-line);
   pointer-events: none;
