@@ -5,10 +5,11 @@ export type Theme = {
   surface: string;
   font: string;
 };
-export type AppearanceRecord = { version: number; theme: Theme };
+// signInImage: version of the school's own sign-in photo; null means the default photo.
+export type AppearanceRecord = { version: number; theme: Theme; signInImage?: number | null };
 export const DEFAULT_THEME: Theme = {
   primary: "#08745d",
-  accent: "#139c70",
+  accent: "#f2c14e",
   background: "#f5f8f6",
   surface: "#ffffff",
   font: "poppins",
@@ -165,6 +166,22 @@ export function rememberedTheme(): Theme {
     if (validTheme(t)) return t;
   } catch {}
   return DEFAULT_THEME;
+}
+// The sign-in page can also show the last school's own photo (just its id and version).
+export type SignInPhoto = { school: string; version: number } | null;
+const LAST_PHOTO_KEY = "scholar:last-sign-in-photo";
+export function rememberSignInPhoto(photo: SignInPhoto) {
+  try {
+    if (photo) localStorage.setItem(LAST_PHOTO_KEY, JSON.stringify(photo));
+    else localStorage.removeItem(LAST_PHOTO_KEY);
+  } catch {}
+}
+export function rememberedSignInPhoto(): SignInPhoto {
+  try {
+    const p = JSON.parse(localStorage.getItem(LAST_PHOTO_KEY) ?? "null");
+    if (p && /^[0-9a-f-]{36}$/i.test(p.school) && Number.isSafeInteger(p.version)) return p;
+  } catch {}
+  return null;
 }
 export function applyTheme(theme: Theme) {
   theme = validTheme(theme) ? theme : DEFAULT_THEME;

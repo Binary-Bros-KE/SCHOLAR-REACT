@@ -6,6 +6,8 @@ import {
   DEFAULT_THEME,
   rememberTheme,
   rememberedTheme,
+  rememberSignInPhoto,
+  rememberedSignInPhoto,
   type Theme,
   type AppearanceRecord,
 } from "./lib/theme";
@@ -70,6 +72,7 @@ import {
 import { Icon } from "./components/Icon";
 import { clearNotifications } from "./lib/notifications";
 import { Brand } from "./components/Brand";
+import { SignInStory } from "./components/SignInStory";
 const pretty = (s: string) =>
   s.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
 function choiceKey(c: Choice) {
@@ -128,7 +131,12 @@ export default function App() {
   const activeSchool = choice?.schoolId ?? session?.tenant?.id;
   const onThemeSaved = useCallback(
     (record: AppearanceRecord) => {
-      if (choice) setSchoolTheme({ schoolId: choice.schoolId, record });
+      // Theme saves return only the theme; keep the photo version already known.
+      if (choice)
+        setSchoolTheme((prev) => ({
+          schoolId: choice.schoolId,
+          record: { ...(prev?.schoolId === choice.schoolId ? prev.record : {}), ...record },
+        }));
     },
     [choice?.schoolId],
   );
@@ -153,6 +161,23 @@ export default function App() {
   useEffect(() => {
     if (savedTheme) rememberTheme(savedTheme);
   }, [savedTheme]);
+  // Same for the sign-in photo: the school's own one when known, else this device's last one.
+  const knownPhoto =
+    schoolTheme && schoolTheme.schoolId === activeSchool && schoolTheme.record.signInImage !== undefined
+      ? schoolTheme.record.signInImage
+      : session?.tenant && session.tenant.id === activeSchool
+        ? (session.tenant.appearance?.signInImage ?? null)
+        : undefined;
+  const signInPhoto =
+    knownPhoto !== undefined && activeSchool
+      ? knownPhoto === null
+        ? null
+        : { school: activeSchool, version: knownPhoto }
+      : rememberedSignInPhoto(); // read now: signing out returns here after it was saved
+  useEffect(() => {
+    if (knownPhoto !== undefined && activeSchool)
+      rememberSignInPhoto(knownPhoto === null ? null : { school: activeSchool, version: knownPhoto });
+  }, [knownPhoto, activeSchool]);
   const requestId = useRef(0);
   useEffect(() => {
     if (!choice || !session?.authenticated) return;
@@ -373,35 +398,7 @@ export default function App() {
   if (!session?.authenticated)
     return (
       <div className="entry">
-        <section className="entry-story">
-          <Brand light />
-          <div className="story-main">
-            <span className="eyebrow">YOUR CAMPUS. CONNECTED.</span>
-            <h1>
-              More time for
-              <br />
-              what matters.
-            </h1>
-            <p>
-              One place for the people, learning and everyday work that move
-              your institution forward.
-            </p>
-            <div className="story-illustration" aria-hidden="true">
-              <div className="orbit orbit-one" />
-              <div className="orbit orbit-two" />
-              <div className="illustration-book">
-                <img src="/scholar-icon.png" alt="" width={128} height={128} />
-              </div>
-              <span className="illustration-tag tag-one">
-                <Icon name="users" /> People
-              </span>
-              <span className="illustration-tag tag-two">
-                <Icon name="check" /> Learning
-              </span>
-            </div>
-          </div>
-          <p className="story-foot">Built around your institution.</p>
-        </section>
+        <SignInStory photo={signInPhoto} />
         <main className="entry-form">
           <div className="mobile-brand">
             <Brand />
@@ -442,6 +439,7 @@ export default function App() {
             </form>
             <EntryAccess />
           </div>
+          <p className="entry-foot">School Desk · School Management by TANZ</p>
         </main>
       </div>
     );

@@ -1,6 +1,6 @@
 import { useFeedback } from "../lib/notifications";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { request, ApiError, errorMessage, type Choice } from "../lib/api";
+import { request, ApiError, errorMessage, signInPhotoUrl, type Choice } from "../lib/api";
 import {
   DEFAULT_THEME,
   FONT_OPTIONS,
@@ -17,7 +17,27 @@ const brands = [
   "#be5809",
   "#25292f",
 ];
-const accents = ["#43a047", "#0b968d", "#d89b00", "#c64815"];
+const accents = ["#f2c14e", "#ef7d57", "#3a86ff", "#d6336c", "#43a047"];
+// Photos are resized in the browser to at most 2400px and sent as JPEG under the server's 2.5 MB limit.
+async function photoForUpload(file: File) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height)),
+    canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  for (const quality of [0.86, 0.78, 0.68, 0.58]) {
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", quality));
+    if (blob && blob.size <= 2400000) {
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 32768) binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
+      return { contentType: "image/jpeg", data: btoa(binary) };
+    }
+  }
+  throw new ApiError(413, "SIGN_IN_IMAGE_TOO_LARGE");
+}
 export function Appearance({
   choice,
   csrf,
@@ -42,6 +62,7 @@ export function Appearance({
       version: number;
       theme: Theme;
     } | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
   useFeedback(error, notice);
   const previewRef = useRef(onPreview);
   previewRef.current = onPreview;
@@ -108,9 +129,11 @@ export function Appearance({
         "/web/appearance/commands?" + q,
         { method: "POST", csrf, body, signal: AbortSignal.timeout(15000) },
       );
-      setSaved(result);
-      setDraft(result.theme);
-      onSaved(result);
+      // The theme command returns only the theme, so keep the photo version.
+      const next = { ...saved, ...result };
+      setSaved(next);
+      setDraft(next.theme);
+      onSaved(next);
       setPending(null);
       setNotice(
         "School theme saved. Other users receive it on their next refresh.",
@@ -126,6 +149,30 @@ export function Appearance({
       }
     } finally {
       setBusy(false);
+    }
+  }
+  async function savePhoto(file: File | null) {
+    if (!saved) return;
+    setPhotoBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const image = file ? await photoForUpload(file) : null;
+      const result = await request<{ signInImage: number | null }>("/web/appearance/sign-in-image?" + q, {
+        method: "POST",
+        csrf,
+        body: { operationId: crypto.randomUUID(), image },
+        signal: AbortSignal.timeout(60000),
+      });
+      const next = { ...saved, signInImage: result.signInImage };
+      setSaved(next);
+      onSaved(next);
+      setNotice(file ? "Sign-in photo saved. It shows on the sign-in page now." : "The default sign-in photo is back.");
+    } catch (e) {
+      if (e instanceof ApiError) failure(e);
+      else setError("This photo couldn't be read. Choose a JPEG, PNG or WebP photo.");
+    } finally {
+      setPhotoBusy(false);
     }
   }
   function colorSection(
@@ -232,7 +279,7 @@ export function Appearance({
             {colorSection(
               "accent",
               "Accent color",
-              "Used for positive badges, highlights and supporting accents.",
+              "Highlights on the sign-in page, badges and supporting accents. Choose a color that stands apart from the brand color.",
               accents,
             )}
             <section className="appearance-section">
@@ -356,6 +403,43 @@ export function Appearance({
               </div>
             </footer>
           </form>
+        )}
+        {saved && (
+          <section className="appearance-section appearance-photo">
+            <h3>Sign-in photo</h3>
+            <p className="text-secondary">
+              The cover photo on the desktop sign-in page. Use a landscape photo of at least 1600 × 1000 px; phones skip it so
+              the form comes first. Changes here save straight away.
+            </p>
+            <div className="appearance-photo-row">
+              <img
+                className="appearance-photo-preview"
+                src={signInPhotoUrl(saved.signInImage ? { school: choice.schoolId, version: saved.signInImage } : null)}
+                alt="Current sign-in photo"
+              />
+              <div className="appearance-photo-actions">
+                <strong>{saved.signInImage ? "Your school's photo" : "School Desk default photo"}</strong>
+                <label className={"secondary institution-upload" + (photoBusy || !canManage ? " is-disabled" : "")}>
+                  {photoBusy ? "Saving…" : saved.signInImage ? "Replace photo" : "Upload photo"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={photoBusy || !canManage}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] ?? null;
+                      e.target.value = "";
+                      if (file) void savePhoto(file);
+                    }}
+                  />
+                </label>
+                {saved.signInImage ? (
+                  <button type="button" className="text-button" disabled={photoBusy || !canManage} onClick={() => void savePhoto(null)}>
+                    Use the default photo
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </section>
         )}
       </div>
     </section>

@@ -292,114 +292,140 @@ svg {
 }
 .entry {
   display: grid;
-  grid-template-columns: 46% 54%;
+  grid-template-columns: 54% 46%;
   min-height: 100dvh;
   background: var(--color-surface);
 }
+/* Sign-in cover (components/SignInStory.tsx): a photo with the message on solid plates.
+   No gradients: a flat tint keeps the photo calm, the plates keep the text readable. */
 .entry-story {
-  background: var(--color-sidebar);
-  color: var(--color-on-primary);
-  padding: 46px 54px 30px;
   position: relative;
   overflow: hidden;
+  margin: 14px 0 14px 14px;
+  border-radius: 22px;
+  background: var(--color-sidebar);
+  color: var(--color-sidebar-text);
+  padding: 28px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
 }
-.entry-story:before {
+.story-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.entry-story:after {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(
-    ellipse at 0% 100%,
-    var(--color-primary),
-    transparent 65%
-  );
+  background: color-mix(in srgb, var(--color-sidebar) 18%, transparent);
   pointer-events: none;
 }
-.entry-story > * {
+.entry-story > .story-plate {
   position: relative;
+  z-index: 1;
+}
+/* Without any photo the panel is solid: two flat shapes in the school colors fill it. */
+.entry-story.no-photo:before {
+  content: "";
+  position: absolute;
+  width: 46%;
+  aspect-ratio: 1;
+  right: -8%;
+  top: -10%;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.entry-story.no-photo:after {
+  inset: 34% 9% auto auto;
+  width: 24%;
+  aspect-ratio: 1;
+  border-radius: 24px;
+  background: var(--color-primary);
+  transform: rotate(12deg);
+}
+.story-plate {
+  background: var(--color-sidebar);
+  border-radius: 16px;
+}
+.story-brand {
+  padding: 12px 18px 12px 14px;
+}
+.story-brand .brand {
+  font-size: 24px;
+}
+.story-brand .brand-icon,
+.story-brand .brand-icon img {
+  width: 38px;
+  height: 38px;
 }
 .story-main {
-  padding-top: 65px;
+  max-width: 540px;
+  padding: 0 34px 30px;
 }
-.story-main > .eyebrow {
-  color: var(--color-sidebar-muted);
+.story-chip {
+  display: inline-block;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  padding: 7px 12px;
+  border-radius: 0 0 8px 8px;
 }
 .story-main h1 {
-  font-size: clamp(36px, 4vw, 62px);
-  letter-spacing: -2px;
-  line-height: 1.15;
-  margin: 20px 0;
+  font-size: clamp(32px, 3.6vw, 56px);
+  letter-spacing: -1.8px;
+  line-height: 1.12;
+  margin: 22px 0 16px;
+}
+.story-main mark {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  padding: 0 0.14em;
+  border-radius: 8px;
+  white-space: nowrap;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 .story-main > p {
   color: var(--color-sidebar-muted);
-  max-width: 350px;
-  line-height: 1.85;
-  font-size: 15px;
+  max-width: 420px;
+  line-height: 1.75;
+  font-size: 14px;
 }
-.story-foot {
-  font-size: 12px;
-  color: var(--color-sidebar-muted);
-  margin-top: 32px;
-}
-.story-illustration {
-  height: 250px;
-  position: relative;
-  display: grid;
-  place-items: center;
-  margin-top: 15px;
-}
-.illustration-book {
-  display: grid;
-  place-items: center;
-  border-radius: 36px;
-  width: 138px;
-  height: 138px;
-  color: var(--color-accent-soft);
-  background: linear-gradient(
-    145deg,
-    var(--color-primary),
-    var(--color-primary-hover)
-  );
-  box-shadow: 0 20px 60px var(--color-shadow);
-  transform: rotate(-9deg);
-  border: 1px solid var(--color-sidebar-line);
-}
-.orbit {
-  position: absolute;
-  border: 1px solid var(--color-sidebar-line);
-  border-radius: 50%;
-  width: 300px;
-  height: 200px;
-  transform: rotate(-28deg);
-}
-.orbit-two {
-  transform: rotate(28deg);
-  width: 340px;
-  height: 235px;
-}
-.illustration-tag {
-  position: absolute;
+.story-points {
+  list-style: none;
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 22px 0 0;
+  padding: 0;
+}
+.story-points li {
+  display: inline-flex;
   align-items: center;
-  gap: 9px;
-  background: var(--color-surface);
-  color: var(--color-primary-text);
-  padding: 10px 17px;
-  border-radius: 11px;
+  gap: 7px;
   font-size: 12px;
-  box-shadow: 0 10px 20px var(--color-shadow);
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--color-sidebar-line);
 }
-.tag-one {
-  left: 5%;
-  top: 42px;
-  transform: rotate(-6deg);
+.story-points svg {
+  color: var(--color-accent);
 }
-.tag-two {
-  right: 3%;
-  bottom: 36px;
-  transform: rotate(5deg);
+.entry-foot {
+  font-size: 11px;
+  color: var(--color-secondary);
+  margin-top: 24px;
+  text-align: center;
 }
 .entry-form {
   display: flex;
@@ -428,6 +454,18 @@ svg {
   font-size: 34px;
   letter-spacing: -1.1px;
   margin-bottom: 12px;
+}
+.signin-box h2:after {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 5px;
+  margin-top: 14px;
+  border-radius: 3px;
+  background: var(--color-accent);
+}
+.entry-badge svg {
+  color: var(--color-accent-text);
 }
 .signin-box > .muted {
   margin-bottom: 34px;
@@ -996,7 +1034,7 @@ svg {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--color-accent);
+  background: var(--color-success);
 }
 .switch-button {
   background: var(--color-primary-soft);
@@ -1355,22 +1393,17 @@ footer {
     overflow: hidden;
   }
   .entry-story {
-    padding-top: clamp(20px, 5vh, 46px);
-    padding-bottom: clamp(14px, 3vh, 30px);
+    padding: clamp(16px, 3vh, 28px);
   }
   .story-main {
-    padding-top: clamp(12px, 6vh, 65px);
+    padding-bottom: clamp(18px, 3.4vh, 30px);
   }
   .story-main h1 {
-    font-size: clamp(30px, min(4vw, 7.4vh), 62px);
-    margin: clamp(8px, 2vh, 20px) 0;
+    font-size: clamp(28px, min(3.6vw, 7vh), 56px);
+    margin: clamp(12px, 2.4vh, 22px) 0 clamp(8px, 1.8vh, 16px);
   }
-  .story-illustration {
-    height: clamp(0px, 30vh, 250px);
-    margin-top: clamp(4px, 1.5vh, 15px);
-  }
-  .story-foot {
-    margin-top: clamp(8px, 2vh, 32px);
+  .story-points {
+    margin-top: clamp(12px, 2.4vh, 22px);
   }
   .entry-form {
     padding-top: clamp(16px, 4vh, 60px);
@@ -1393,9 +1426,6 @@ footer {
   }
 }
 @media (min-width: 1550px) {
-  .entry-story {
-    padding-left: max(54px, calc((100vw - 1300px) / 2));
-  }
   .entry-form {
     padding-right: max(40px, calc((100vw - 1300px) / 2));
   }
@@ -1428,14 +1458,11 @@ footer {
   .metric {
     padding: 17px 14px;
   }
-  .entry-story {
-    padding: 36px;
+  .entry {
+    grid-template-columns: 50% 50%;
   }
-  .tag-one {
-    left: 0;
-  }
-  .tag-two {
-    right: 0;
+  .story-main {
+    padding: 0 24px 24px;
   }
 }
 @media (max-width: 760px) {
@@ -1446,14 +1473,31 @@ footer {
   .entry-story {
     display: none;
   }
+  /* Phones: no cover photo. The brand and the form are the whole first screen. */
   .entry-form {
     min-height: 100dvh;
-    padding: 28px 27px;
+    padding: 30px 22px 20px;
+    justify-content: flex-start;
+  }
+  .entry-form:before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 5px;
+    background: var(--color-accent);
+  }
+  .entry-form .signin-box {
+    margin: 0;
+  }
+  .entry-form .entry-foot {
+    margin-top: auto;
+    padding-top: 24px;
   }
   .mobile-brand {
     display: block;
     width: 100%;
-    margin-bottom: 55px;
+    max-width: 390px;
+    margin-bottom: 38px;
   }
   .mobile-brand .brand {
     font-size: 26px;
@@ -1616,9 +1660,6 @@ footer {
   footer {
     font-size: 9px;
     gap: 12px;
-  }
-  .story-illustration {
-    height: 200px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2695,6 +2736,33 @@ textarea:focus-visible {
   opacity: 0;
   cursor: pointer;
 }
+.institution-upload.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.appearance-photo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  margin-top: 14px;
+}
+.appearance-photo-preview {
+  width: 280px;
+  max-width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-sidebar);
+}
+.appearance-photo-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+}
 /* Shared cards (components/Card.tsx). The tone comes from --tone / --on-tone. */
 .card {
   position: relative;
@@ -2702,11 +2770,7 @@ textarea:focus-visible {
   overflow: hidden;
 }
 .card-solid {
-  background: linear-gradient(
-    135deg,
-    var(--tone),
-    color-mix(in srgb, var(--tone) 78%, var(--on-tone))
-  );
+  background: var(--tone);
   color: var(--on-tone);
   box-shadow: 0 10px 24px color-mix(in srgb, var(--tone) 28%, transparent);
 }
@@ -2849,11 +2913,7 @@ textarea:focus-visible {
   width: 100%;
   max-width: 54px;
   border-radius: 8px 8px 3px 3px;
-  background: linear-gradient(
-    180deg,
-    var(--tone),
-    color-mix(in srgb, var(--tone) 55%, var(--color-surface))
-  );
+  background: var(--tone);
 }
 .dashboard-bar-value {
   font-size: 11px;

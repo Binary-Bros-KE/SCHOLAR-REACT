@@ -62,6 +62,12 @@ function apiBase(configured: string) {
 }
 export const API_URL = apiBase(configuredApi);
 export const apiUrl = (path: string) => API_URL + path;
+// Shipped default for schools that haven't uploaded their own sign-in photo.
+export const DEFAULT_SIGN_IN_PHOTO = "/sign-in/default.jpg";
+export const signInPhotoUrl = (photo: { school: string; version: number } | null) =>
+  photo
+    ? apiUrl("/web/public/sign-in-image?" + new URLSearchParams({ school: photo.school, v: String(photo.version) }))
+    : DEFAULT_SIGN_IN_PHOTO;
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -106,6 +112,8 @@ export const errorMessage = (error: unknown) =>
     ? ({
         INVALID_APPEARANCE:
           "Choose six-digit hex colors and an available font.",
+        INVALID_SIGN_IN_IMAGE: "Choose a JPEG, PNG or WebP photo.",
+        SIGN_IN_IMAGE_TOO_LARGE: "This photo is too large even after resizing. Choose a smaller photo.",
         STALE_APPEARANCE:
           "The school theme changed. Reload the saved theme and try again.",
         INVALID_CREDENTIALS: "The email or password is incorrect.",
