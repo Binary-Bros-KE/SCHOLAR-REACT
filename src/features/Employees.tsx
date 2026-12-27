@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { request, errorMessage, ApiError, type Choice } from "../lib/api";
 import { notify } from "../lib/notifications";
 import { StatCard, StatCards } from "../components/Card";
+import { Exporter, allPages, type ExportSpec } from "../components/Exporter";
 import { DepartmentsManager } from "../components/DepartmentsManager";
 import { useConfirm } from "../components/ConfirmationProvider";
 import { toneStyle, type Tone } from "../lib/tones";
@@ -147,6 +148,34 @@ export function Employees({ choice, csrf, onAccessDenied }: { choice: Choice; cs
   }, [search, query]);
   const countOf = (key: Filter) =>
     !stats ? undefined : key === "current" ? stats.current : key === "ended" ? stats.ended : stats.current + stats.ended;
+  // Exports every employee matching the current filters and search, not just this page.
+  const exportSpec: ExportSpec<Employee> = {
+    title: "Employees",
+    file: "employees",
+    subtitle: [
+      `${FILTERS.find(([k]) => k === filter)![1]} employees`,
+      type !== "all" && (type === "official" ? "Official" : "Casual"),
+      query && `Search: "${query}"`,
+    ]
+      .filter(Boolean)
+      .join("  ·  "),
+    columns: [
+      { label: "Number", value: (e) => e.employeeNumber },
+      { label: "Name", value: (e) => fullName(e) },
+      { label: "Department", value: (e) => departmentName(e.departmentId) },
+      { label: "Job title", value: (e) => e.position ?? "" },
+      { label: "Type", value: (e) => (e.employmentType === "official" ? "Official" : "Casual") },
+      { label: "Email", value: (e) => e.email ?? "" },
+      { label: "Phone", value: (e) => e.phone ?? "" },
+      { label: "Role", value: (e) => (e.canAccess ? (e.roleName ?? "") : "No sign-in") },
+      { label: "Started", value: (e) => e.startDate ?? "" },
+      { label: "Status", value: (e) => (e.endDate ? `Ended ${e.endDate}` : "Current") },
+    ],
+    load: () =>
+      allPages((offset) =>
+        request<StaffList>("/web/staff?" + q + "&" + new URLSearchParams({ search: query, status: filter, type, offset: String(offset) })),
+      ),
+  };
   const reload = () => setRevision((n) => n + 1);
   async function act(e: Employee, action: string, success: string) {
     setBusy(true);
@@ -333,6 +362,7 @@ export function Employees({ choice, csrf, onAccessDenied }: { choice: Choice; cs
             </select>
           </div>
           <div className="people-heading-actions">
+            <Exporter spec={exportSpec} />
             <button className="secondary" onClick={() => setDepartmentsOpen(true)}>
               Manage departments
             </button>

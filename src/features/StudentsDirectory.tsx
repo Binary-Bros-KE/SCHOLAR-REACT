@@ -3,6 +3,7 @@ import { StudentDocuments } from "./StudentDocuments";
 import { MessageButton, MessageModal, type MessageTarget } from "./MessageModal";
 import { request, errorMessage, ApiError, apiUrl, type Choice } from "../lib/api";
 import { StatCard, StatCards } from "../components/Card";
+import { Exporter, allPages, type ExportSpec } from "../components/Exporter";
 import { toneStyle } from "../lib/tones";
 import { formatKES } from "../domain/finance.js";
 
@@ -137,6 +138,26 @@ export function StudentsDirectory({
   const stats = data?.stats;
   const countOf = (key: Filter) =>
     !stats ? undefined : key === "all" ? stats.active + stats.archived : stats[key];
+  // Exports every student matching the current filter and search, not just this page.
+  const exportSpec: ExportSpec<Row> = {
+    title: "Students",
+    file: "students",
+    subtitle: [`${FILTERS.find(([k]) => k === filter)![1]} students`, query && `Search: "${query}"`].filter(Boolean).join("  ·  "),
+    columns: [
+      { label: "Name", value: (r) => name(r.payload) },
+      { label: "Admission no.", value: (r) => r.payload.admissionNumber ?? "" },
+      { label: "Course", value: (r) => r.admission?.course.name ?? "" },
+      { label: "Email", value: (r) => r.admission?.email ?? "" },
+      { label: "Phone", value: (r) => r.admission?.phone ?? "" },
+      { label: "Gender", value: (r) => cap(r.admission?.gender) },
+      { label: "Admitted", value: (r) => r.admission?.admissionDate ?? r.admitted_at?.slice(0, 10) ?? "" },
+      { label: "Status", value: (r) => (isActive(r.payload) ? "Active" : "Archived") },
+    ],
+    load: () =>
+      allPages((offset) =>
+        request<Result>("/web/student-directory?" + q + "&" + new URLSearchParams({ search: query, status: filter, offset: String(offset) })),
+      ),
+  };
   return (
     <div className="institution-feature applications-feature">
       <StatCards label="Student statistics">
@@ -182,6 +203,7 @@ export function StudentsDirectory({
               </button>
             ))}
           </div>
+          <Exporter spec={exportSpec} />
         </div>
         {error ? (
           <p role="alert">{error}</p>

@@ -8,6 +8,7 @@ import { request, errorMessage, ApiError, type Choice } from "../lib/api";
 import { notify } from "../lib/notifications";
 import { MessageButton, MessageModal, type MessageTarget } from "./MessageModal";
 import { StatCard, StatCards } from "../components/Card";
+import { Exporter, allPages, type ExportSpec } from "../components/Exporter";
 import { toneStyle, type Tone } from "../lib/tones";
 import { kesMinorOrZero } from "../lib/courses";
 import { methodDetails, type PaymentMethod } from "../lib/payment-methods";
@@ -144,6 +145,27 @@ export function Applications({
     if (!selected && dialog.current?.open) dialog.current.close();
   }, [selected]);
   const stats = data?.stats;
+  // Exports every application matching the current filter and search, not just this page.
+  const text = (a: Application, key: string) => String(a.payload[key] ?? "");
+  const exportSpec: ExportSpec<Application> = {
+    title: "Applications",
+    file: "applications",
+    subtitle: [`${FILTERS.find(([k]) => k === filter)![1]} applications`, query && `Search: "${query}"`].filter(Boolean).join("  ·  "),
+    columns: [
+      { label: "Applicant", value: (a) => fullName(a) },
+      { label: "Course", value: (a) => a.course_name },
+      { label: "Email", value: (a) => text(a, "email") },
+      { label: "Phone", value: (a) => text(a, "phone") },
+      { label: "Gender", value: (a) => text(a, "gender") },
+      { label: "Class time", value: (a) => text(a, "classTime") },
+      { label: "Status", value: (a) => STATUS[a.status].label },
+      { label: "Received", value: (a) => a.created_at.slice(0, 10) },
+    ],
+    load: () =>
+      allPages((offset) =>
+        request<Result>("/web/applications?" + q + "&" + new URLSearchParams({ search: query, status: filter, offset: String(offset) })),
+      ),
+  };
   const countOf = (key: Filter) =>
     !stats
       ? undefined
@@ -231,6 +253,7 @@ export function Applications({
               </button>
             ))}
           </div>
+          <Exporter spec={exportSpec} />
         </div>
         {error ? (
           <p role="alert">{error}</p>

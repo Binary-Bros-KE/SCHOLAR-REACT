@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { request, errorMessage, type Choice } from "../lib/api";
 import { StatCard, StatCards } from "../components/Card";
+import { Exporter, allPages, type ExportSpec } from "../components/Exporter";
 import { contextQuery } from "../lib/staff";
 import { toneStyle } from "../lib/tones";
 import { notify } from "../lib/notifications";
@@ -62,6 +63,35 @@ export function Fees({ choice, csrf, onAccessDenied }: { choice: Choice; csrf: s
     return () => clearTimeout(timer);
   }, [search, query]);
   const stats = data?.stats;
+  // Exports every student's balance matching the current filter and search. In Excel, amounts
+  // are numbers in shillings so they can be added up.
+  const shillings = (minor: string) => Number(minor) / 100;
+  const money = (label: string, pick: (r: FeeRow) => string) => ({
+    label,
+    value: (r: FeeRow) => shillings(pick(r)),
+    text: (r: FeeRow) => kes(pick(r)),
+    align: "right" as const,
+  });
+  const exportSpec: ExportSpec<FeeRow> = {
+    title: "Fee balances",
+    file: "fee-balances",
+    subtitle: [`${FILTERS.find(([k]) => k === filter)![1]} students`, query && `Search: "${query}"`, "Amounts in KES"].filter(Boolean).join("  ·  "),
+    columns: [
+      { label: "Student", value: (r) => r.name },
+      { label: "Admission no.", value: (r) => r.admissionNumber },
+      { label: "Course", value: (r) => r.course },
+      { label: "Phone", value: (r) => r.phone ?? "" },
+      money("Fee", (r) => r.feeMinor),
+      money("Paid", (r) => r.paidMinor),
+      money("Balance", (r) => r.balanceMinor),
+      money("Overdue", (r) => r.overdueMinor),
+      { label: "Status", value: (r) => feeLabel(r) },
+    ],
+    load: () =>
+      allPages((offset) =>
+        request<Result>("/web/fees?" + contextQuery(choice) + "&" + new URLSearchParams({ filter, search: query, offset: String(offset) })),
+      ),
+  };
   const countOf = (key: Filter) => (!stats ? "…" : key === "all" ? stats.students : stats[key]);
   const collected = stats && BigInt(stats.feeMinor) > 0n ? Number((BigInt(stats.paidMinor) * 100n) / BigInt(stats.feeMinor)) : null;
   return (
@@ -110,6 +140,7 @@ export function Fees({ choice, csrf, onAccessDenied }: { choice: Choice; csrf: s
                 </button>
               ))}
             </div>
+            <Exporter spec={exportSpec} />
           </div>
         </div>
         {error ? (

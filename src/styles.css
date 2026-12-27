@@ -3306,3 +3306,157 @@ textarea:focus-visible {
   font-size: 12px;
   max-width: 560px;
 }
+
+/* Export (components/Exporter.tsx): a menu under the Export button and the PDF preview. */
+.exporter {
+  position: relative;
+  display: inline-flex;
+}
+.exporter > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.exporter-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: 4px;
+  min-width: 210px;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: 0 12px 28px var(--color-shadow);
+}
+.exporter .exporter-menu button.secondary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 2px;
+  width: 100%;
+  border: 0;
+  text-align: left;
+  font-weight: 600;
+}
+.exporter .exporter-menu button span {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-secondary);
+}
+.export-dialog {
+  width: min(1040px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  padding: 0;
+}
+.export-dialog-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.export-dialog-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.export-dialog-header p {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+.export-dialog-actions {
+  display: flex;
+  gap: 8px;
+}
+.export-dialog-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+/* Pages keep A4 landscape proportions; --pt is one point of the PDF at the current width. */
+.export-pages {
+  container-type: inline-size;
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  background: var(--color-surface-alt);
+}
+.export-page {
+  --pt: calc(100cqw / 842);
+  position: relative;
+  aspect-ratio: 842 / 595;
+  overflow: hidden;
+  background: var(--color-logo-tile);
+  color: var(--color-text);
+  box-shadow: 0 2px 10px var(--color-shadow);
+}
+.export-page p,
+.export-page h3 {
+  margin: 0;
+  line-height: 1.25;
+}
+.export-page .export-institution,
+.export-page .export-subtitle {
+  color: var(--color-secondary);
+}
+.export-page .export-institution {
+  font-weight: 700;
+}
+.export-page h3 {
+  margin: calc(8 * var(--pt)) 0 calc(4 * var(--pt));
+}
+.export-page table {
+  display: table;
+  width: auto;
+  margin-top: calc(14 * var(--pt));
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.export-page tr {
+  display: table-row;
+}
+/* The app's own table rules (sizes, the phone card layout) must not apply to the page. */
+.export-page th,
+.export-page td {
+  display: table-cell;
+  font-size: inherit;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  color: inherit;
+  height: calc(16 * var(--pt));
+  padding: 0 calc(5 * var(--pt));
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: left;
+  border-bottom: calc(0.5 * var(--pt)) solid var(--color-border);
+}
+.export-page th {
+  font-weight: 700;
+  height: calc(18 * var(--pt));
+  background: var(--color-primary-soft);
+  border-bottom: 0;
+}
+.export-page tbody tr:nth-child(even) td {
+  background: var(--color-surface-alt);
+}
+.export-page .is-right {
+  text-align: right;
+}
+.export-page footer {
+  position: absolute;
+  display: flex;
+  justify-content: space-between;
+  padding: 0;
+  color: var(--color-secondary);
+}

@@ -3,6 +3,7 @@ import { request, errorMessage, type Choice } from "../lib/api";
 import { notify } from "../lib/notifications";
 import { MessageButton, MessageModal, type MessageTarget } from "./MessageModal";
 import { StatCard, StatCards } from "../components/Card";
+import { Exporter, allPages, type ExportSpec } from "../components/Exporter";
 import { toneStyle } from "../lib/tones";
 import { contextQuery } from "../lib/staff";
 import { useDialog, useLoad } from "../lib/classroom";
@@ -45,6 +46,26 @@ export function Alumni({ choice, csrf, onAccessDenied }: { choice: Choice; csrf:
     return () => clearTimeout(timer);
   }, [search, query]);
   const stats = data?.stats;
+  // Exports every graduate matching the current filter and search, not just this page.
+  const exportSpec: ExportSpec<Result["rows"][number]> = {
+    title: "Alumni",
+    file: "alumni",
+    subtitle: [FILTERS.find(([k]) => k === status)![1], query && `Search: "${query}"`].filter(Boolean).join("  ·  "),
+    columns: [
+      { label: "Name", value: (g) => g.payload.studentName },
+      { label: "Admission no.", value: (g) => g.payload.admissionNumber },
+      { label: "Course", value: (g) => g.payload.courseName },
+      { label: "Cohort", value: (g) => g.payload.cohortName },
+      { label: "Certificate", value: (g) => g.certificateNumber },
+      { label: "Graduated", value: (g) => g.graduatedOn },
+      { label: "Final score", value: (g) => g.finalScore, text: (g) => (g.finalScore === null ? "" : `${g.finalScore}%`), align: "right" },
+      { label: "Status", value: (g) => (g.status === "graduated" ? "Graduated" : "Revoked") },
+    ],
+    load: () =>
+      allPages((offset) =>
+        request<Result>("/web/alumni?" + contextQuery(choice) + "&" + new URLSearchParams({ search: query, status, offset: String(offset) })),
+      ),
+  };
   return (
     <div className="institution-feature applications-feature classroom alumni-feature">
       <StatCards label="Alumni summary">
@@ -91,6 +112,7 @@ export function Alumni({ choice, csrf, onAccessDenied }: { choice: Choice; csrf:
                 </button>
               ))}
             </div>
+            <Exporter spec={exportSpec} />
           </div>
         </div>
         {error ? (
