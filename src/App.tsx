@@ -48,6 +48,7 @@ import { NotificationBell } from "./components/NotificationBell";
 import { ProfileAvatar } from "./components/ProfileAvatar";
 import { StudentFees } from "./features/student/StudentFees";
 import { StudentMessages } from "./features/student/StudentMessages";
+import { applyInstallBrand } from "./lib/install-brand";
 import { Operations } from "./features/Operations";
 import { Records } from "./features/Records";
 import { EntryAccess } from "./features/EntryAccess";
@@ -233,6 +234,10 @@ export default function App() {
       link.href = favicon ?? link.dataset.default;
     });
   }, [favicon]);
+  // Installing the app gives it the school's short name and icon.
+  useEffect(() => {
+    void applyInstallBrand(schoolBrand);
+  }, [schoolBrand?.school, schoolBrand?.brand.version, schoolBrand?.brand.shortName, schoolBrand?.brand.name]);
   const schoolName = schoolBrand?.brand.name || session?.tenant?.name || "";
   const requestId = useRef(0);
   useEffect(() => {
