@@ -1,0 +1,982 @@
+/* Tutor and student dashboards (features/tutor, features/student) and Settings. */
+.classroom {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.classroom .stat-cards {
+  margin: 0;
+}
+.classroom-notice {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--color-warning-soft);
+  color: var(--color-warning-text);
+  font-size: 13px;
+}
+.classroom-empty-line {
+  margin: 6px 0;
+  color: var(--color-secondary);
+  font-size: 13px;
+}
+.classroom-footnote {
+  margin: 0;
+  font-size: 12px;
+}
+.classroom-count {
+  color: var(--color-warning-text);
+  font-weight: 700;
+  font-size: 11px;
+}
+.classroom-subheading {
+  margin: 18px 0 10px;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+.classroom-subheading:first-child {
+  margin-top: 0;
+}
+.danger-text,
+.institution-feature .text-button.danger-text,
+.institution-feature .secondary.danger-text {
+  color: var(--color-danger-text);
+}
+.classroom .dashboard-list li .classroom-row-action,
+.classroom-row-action {
+  margin-left: auto;
+  flex: none;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+.classroom-panel-action {
+  margin-top: 14px;
+  align-self: flex-start;
+}
+
+/* Cohort cards (tutor "My cohorts", student "My classes"). */
+.classroom-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.classroom-cohort {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.classroom-cohort h3 {
+  margin: 0;
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.classroom-cohort p {
+  margin: 0;
+  color: var(--color-secondary);
+  font-size: 12px;
+}
+.classroom-cohort-course {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tone) 70%, var(--color-text));
+}
+.classroom-cohort dl,
+.classroom-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+  margin: 8px 0 0;
+}
+.classroom-cohort dt,
+.classroom-facts dt {
+  font-size: 11px;
+  color: var(--color-secondary);
+}
+.classroom-cohort dd,
+.classroom-facts dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  font-size: 13px;
+}
+.classroom-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Dialogs. */
+.web-dialog.classroom-dialog {
+  width: min(920px, calc(100vw - 30px));
+}
+.classroom-dialog-body {
+  display: grid;
+  gap: 14px;
+  padding: 22px 26px 26px;
+}
+@media (max-width: 640px) {
+  .classroom-dialog-body {
+    padding: 18px 16px 20px;
+  }
+}
+.classroom .application-list-heading select {
+  width: auto;
+  min-width: 200px;
+}
+.classroom-dialog-body > .course-dialog-header {
+  align-items: flex-start;
+}
+.classroom-dialog-body .course-dialog-header p {
+  margin: 4px 0 0;
+}
+.classroom-dialog .application-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}
+.classroom-dialog textarea,
+.employee-form-dialog textarea {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  resize: vertical;
+}
+.classroom-wide {
+  grid-column: 1 / -1;
+}
+
+/* Tables become stacked cards on phones; each cell shows its column name. */
+.classroom-table td span:not(.status-badge):not(.roles-badge):not(.classroom-count) {
+  font-size: 11px;
+}
+@media (max-width: 640px) {
+  .classroom-table thead {
+    display: none;
+  }
+  .classroom-table,
+  .classroom-table tbody,
+  .classroom-table tr,
+  .classroom-table td {
+    display: block;
+    width: 100%;
+  }
+  .classroom-table {
+    white-space: normal;
+  }
+  .classroom-table tr {
+    margin-bottom: 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .classroom-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    text-align: right;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .classroom-table td:last-child {
+    border-bottom: 0;
+  }
+  .classroom-table td[data-label]::before {
+    content: attr(data-label);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--color-secondary);
+    text-align: left;
+  }
+  .classroom-table td:first-child {
+    display: block;
+    text-align: left;
+    background: var(--color-surface-alt);
+  }
+  .classroom-table td:first-child::before {
+    content: none;
+  }
+  .classroom-table td:not([data-label]) {
+    justify-content: flex-end;
+  }
+}
+
+/* Class plans: a week of day columns. */
+.classroom-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.classroom-toolbar-end,
+.classroom-week {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.classroom-week strong {
+  margin-left: 6px;
+  font-size: 14px;
+}
+.classroom-toolbar select {
+  width: auto;
+  min-width: 180px;
+}
+.classroom-inline-label {
+  flex-direction: row !important;
+  align-items: center !important;
+}
+.classroom-week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+}
+.classroom-day {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 140px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--color-surface-alt);
+}
+.classroom-day.is-today {
+  background: var(--color-primary-soft);
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+}
+.classroom-day header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+.classroom-day header .text-button {
+  padding: 0 4px;
+  font-size: 18px;
+}
+.classroom-day-empty {
+  font-size: 11px;
+  color: var(--color-secondary);
+}
+/* Beats the feature-wide primary button style. */
+.institution-feature.classroom button.classroom-lesson {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 100%;
+  padding: 9px 10px;
+  text-align: left;
+  border-radius: 9px;
+  border-left: 4px solid var(--tone);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 400;
+  box-shadow: 0 1px 2px var(--color-shadow);
+}
+.classroom-lesson strong {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.classroom-lesson > span {
+  font-size: 11px;
+  color: var(--color-secondary);
+}
+.classroom-lesson .status-badge {
+  margin-top: 3px;
+  padding: 2px 8px;
+  font-size: 10px;
+}
+.classroom-lesson-time {
+  font-weight: 800;
+}
+.institution-feature.classroom button.classroom-lesson.is-cancelled {
+  opacity: 0.6;
+}
+.institution-feature.classroom button.classroom-lesson.is-cancelled strong {
+  text-decoration: line-through;
+}
+@media (max-width: 1100px) {
+  .classroom-week-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .classroom-week-grid {
+    grid-template-columns: 1fr;
+  }
+  .classroom-day {
+    min-height: 0;
+  }
+}
+
+/* Registers and lesson lists. */
+.classroom-register {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.classroom-register li {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border-left: 4px solid var(--tone);
+  background: var(--color-surface-alt);
+}
+.classroom-register-date,
+.classroom-register-topic {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.classroom-register-date span,
+.classroom-register-topic span {
+  font-size: 11px;
+  color: var(--color-secondary);
+}
+.classroom-register strong {
+  font-size: 13px;
+}
+@media (max-width: 640px) {
+  .classroom-register li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .classroom-register-topic {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .classroom-register li > button {
+    grid-column: 1 / -1;
+  }
+}
+.classroom-register-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+.classroom-roll {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.classroom-roll li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--color-surface-alt);
+}
+.classroom-roll li > span:first-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.classroom-roll li > span:first-child span {
+  font-size: 11px;
+}
+.classroom-roll-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.classroom-roll-choices button {
+  padding: 7px 12px;
+  font-size: 12px;
+  min-width: 70px;
+}
+.classroom-roll-choices button[aria-checked="true"] {
+  background: var(--tone);
+  color: var(--on-tone);
+  border-color: var(--tone);
+}
+@media (max-width: 640px) {
+  .classroom-roll-choices {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .classroom-roll-choices button {
+    min-width: 0;
+    padding: 9px 4px;
+  }
+}
+
+/* Quizzes: builder, marking and taking. */
+.classroom-questions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+.classroom-question {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+.classroom-question-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.classroom-question-head strong {
+  flex: 1;
+  min-width: 180px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.web-dialog .classroom-points {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.web-dialog .classroom-points input {
+  width: 72px;
+  min-height: 34px;
+  padding: 6px 8px;
+}
+.classroom-question-tools {
+  display: flex;
+  gap: 8px;
+}
+.classroom-question-tools .text-button {
+  padding: 4px;
+  font-size: 13px;
+}
+.classroom-options {
+  display: grid;
+  gap: 8px;
+}
+.classroom-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 10px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+}
+.classroom-option.is-correct {
+  border-color: var(--color-success);
+  background: var(--color-success-soft);
+}
+.web-dialog .classroom-option input[type="radio"],
+.classroom-choice input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--color-primary-text);
+}
+.classroom-options > .text-button {
+  justify-self: start;
+}
+.classroom-options small,
+.classroom-truefalse small {
+  font-size: 11px;
+}
+.classroom-truefalse,
+.classroom-add-question,
+.classroom-quiz-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.classroom-truefalse button[aria-pressed="true"] {
+  background: var(--color-success-soft);
+  border-color: var(--color-success);
+  color: var(--color-success-text);
+}
+.classroom-add-question span {
+  font-size: 12px;
+}
+.classroom-total {
+  margin-right: auto;
+  font-size: 12px;
+}
+.classroom-answer {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--color-surface-alt);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.classroom-answer.is-right {
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
+}
+.classroom-answer.is-wrong {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
+}
+.classroom-question p.text-secondary {
+  margin: 0;
+  font-size: 12px;
+}
+.web-dialog .classroom-mark label {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.web-dialog .classroom-mark input {
+  width: 90px;
+}
+.classroom-feedback {
+  display: grid;
+  gap: 6px;
+}
+.classroom-instructions {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--color-info-soft);
+  color: var(--color-info-text);
+  white-space: pre-wrap;
+}
+.classroom-result {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
+}
+.classroom-result strong {
+  font-size: 22px;
+}
+.classroom-result p {
+  margin: 6px 0 0;
+}
+.classroom-choices {
+  display: grid;
+  gap: 8px;
+}
+.classroom-choices-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.web-dialog label.classroom-choice {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.web-dialog label.classroom-choice.is-selected {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+.web-dialog label.classroom-choice.is-right {
+  border-color: var(--color-success);
+  background: var(--color-success-soft);
+}
+.web-dialog label.classroom-choice.is-wrong {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+.classroom-quiz-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.classroom-quiz-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border-left: 4px solid var(--tone);
+  background: var(--color-surface-alt);
+}
+.classroom-quiz-card > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.classroom-quiz-card > div span {
+  font-size: 11px;
+}
+@media (max-width: 640px) {
+  .classroom-quiz-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .classroom-quiz-card > button {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Grades. */
+.classroom-scheme {
+  margin: 0 0 14px;
+  font-size: 12px;
+}
+.classroom-weight {
+  opacity: 0.8;
+  font-weight: 400;
+}
+.classroom-grades td input {
+  width: 90px;
+  min-height: 36px;
+  padding: 6px 8px;
+  text-align: right;
+}
+.classroom-grades tr.is-dirty td:first-child {
+  box-shadow: inset 4px 0 0 var(--color-warning);
+}
+.application-table.classroom-grades td:last-child {
+  text-align: left;
+}
+@media (max-width: 640px) {
+  .classroom-grades td input {
+    width: 110px;
+  }
+}
+
+/* Student results. */
+.classroom-results {
+  padding: 20px;
+  display: grid;
+  gap: 16px;
+}
+.classroom-results > header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.classroom-results h2 {
+  margin: 2px 0 0;
+  font-size: 18px;
+}
+.classroom-final {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: var(--tone);
+  color: var(--on-tone);
+}
+.classroom-final strong {
+  font-size: 28px;
+  line-height: 1.1;
+}
+.classroom-final span {
+  font-size: 11px;
+  opacity: 0.9;
+}
+.classroom-certificate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px dashed color-mix(in srgb, var(--tone) 50%, var(--color-border));
+  font-size: 13px;
+}
+
+/* Settings. */
+.settings {
+  display: grid;
+  gap: 18px;
+}
+.settings-profile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  align-items: center;
+}
+.settings-photo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.settings-photo small {
+  font-size: 11px;
+}
+.settings-avatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  font-weight: 800;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.settings-identity {
+  flex: 1;
+  min-width: 220px;
+}
+.settings-identity h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.settings-identity > p {
+  margin: 2px 0 12px;
+}
+.settings-identity dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.settings-identity dt {
+  font-size: 11px;
+  color: var(--color-secondary);
+}
+.settings-identity dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 18px;
+}
+.settings-grid form {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+.settings-grid form button {
+  justify-self: start;
+}
+.settings-grid .panel > p {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+.settings-signout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.settings-signout p {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+@media (max-width: 640px) {
+  .settings-profile {
+    flex-direction: column;
+    text-align: center;
+  }
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+  .classroom-toolbar select,
+  .classroom-toolbar-end,
+  .classroom-toolbar-end > * {
+    width: 100%;
+  }
+  .classroom-final {
+    align-items: flex-start;
+  }
+}
+/* The app-wide dl styles are for key–value rows; these lists stack label over value. */
+.classroom-cohort dl div,
+.classroom-facts div,
+.settings-identity dl div {
+  display: block;
+  border: 0;
+  padding: 0;
+}
+.classroom-cohort dd,
+.classroom-facts dd,
+.settings-identity dd {
+  text-align: left;
+  color: var(--color-text);
+}
+.classroom .dashboard-time {
+  white-space: nowrap;
+}
+.institution-feature.classroom .classroom-lesson > .status-badge {
+  color: var(--on-tone);
+}
+
+/* Profile photos (Settings and the sidebar). */
+.settings-avatar,
+.sidebar-bottom .avatar {
+  overflow: hidden;
+}
+.settings-avatar img,
+.sidebar-bottom .avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* The notification bell in the top bar. */
+.notification-bell {
+  position: relative;
+}
+.notification-toggle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.notification-toggle:hover {
+  background: var(--color-surface-alt);
+}
+.notification-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--color-danger-text);
+  color: var(--color-surface);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}
+.notification-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1000;
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(480px, 70vh);
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
+}
+.notification-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.notification-panel p {
+  margin: 8px 0;
+  font-size: 13px;
+}
+.notification-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.notification-item {
+  width: 100%;
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  font-weight: 400;
+}
+.notification-item:hover {
+  background: var(--color-surface-alt);
+}
+.notification-item.is-unread {
+  background: var(--color-info-soft);
+}
+.notification-item strong {
+  font-size: 13px;
+}
+.notification-item span,
+.notification-item time {
+  font-size: 12px;
+  color: var(--color-secondary);
+}
+@media (max-width: 760px) {
+  .notification-panel {
+    position: fixed;
+    top: 64px;
+    right: 16px;
+    left: 16px;
+    width: auto;
+  }
+}
+
+/* Student profile → Documents (features/StudentDocuments.tsx). */
+.student-document-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.student-document-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.student-document-upload span {
+  font-size: 12px;
+}
+.student-document-upload select {
+  width: auto;
+  min-width: 200px;
+  max-width: 100%;
+}

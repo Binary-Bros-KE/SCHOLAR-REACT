@@ -11,7 +11,7 @@ export const DEFAULT_THEME: Theme = {
   accent: "#139c70",
   background: "#f5f8f6",
   surface: "#ffffff",
-  font: "dm-sans",
+  font: "poppins",
 };
 export const FONT_OPTIONS = [
   { id: "jost", name: "Jost", family: '"Jost", "Segoe UI", sans-serif' },
@@ -135,15 +135,36 @@ export function themeTokens(input: Theme) {
     "--color-sidebar-active": t.primary,
     "--color-sidebar-active-text": onColor(t.primary),
     "--color-danger": "#b42318",
+    "--color-on-danger": onColor("#b42318"),
     "--color-danger-text": readable("#b42318", t.surface),
     "--color-danger-soft": mix(t.surface, "#b42318", 0.08),
     "--color-warning": "#b77908",
     "--color-warning-text": readable("#b77908", t.surface),
     "--color-warning-soft": mix(t.surface, "#b77908", 0.1),
+    "--color-success": "#067647",
+    "--color-success-text": readable("#067647", t.surface),
+    "--color-success-soft": mix(t.surface, "#067647", 0.08),
+    "--color-info": "#175cd3",
+    "--color-info-text": readable("#175cd3", t.surface),
+    "--color-info-soft": mix(t.surface, "#175cd3", 0.08),
     "--color-shadow": mix(t.primary, "#000000", 0.8) + "22",
     "--color-overlay": mix(t.primary, "#000000", 0.8) + "66",
     "--font-body": FONT_OPTIONS.find((f) => f.id === t.font)!.family,
   };
+}
+// Colors only (no school data), so the sign-in screen can match the last school used here.
+const LAST_THEME_KEY = "scholar:last-theme";
+export function rememberTheme(theme: Theme) {
+  try {
+    localStorage.setItem(LAST_THEME_KEY, JSON.stringify(theme));
+  } catch {}
+}
+export function rememberedTheme(): Theme {
+  try {
+    const t = JSON.parse(localStorage.getItem(LAST_THEME_KEY) ?? "null");
+    if (validTheme(t)) return t;
+  } catch {}
+  return DEFAULT_THEME;
 }
 export function applyTheme(theme: Theme) {
   theme = validTheme(theme) ? theme : DEFAULT_THEME;

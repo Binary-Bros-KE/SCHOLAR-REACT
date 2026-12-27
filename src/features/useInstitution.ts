@@ -1,5 +1,7 @@
+import { useFeedback } from "../lib/notifications";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, request, errorMessage, type Choice } from "../lib/api";
+import { notify } from "../lib/notifications";
 export type Entity = {
   id: string;
   kind: string;
@@ -36,6 +38,7 @@ export function useInstitution(
     [busy, setBusy] = useState(false),
     [reload, setReload] = useState(0),
     [pending, setPending] = useState<Command | null>(null);
+  useFeedback(error);
   const [confirmed, setConfirmed] = useState(0);
   const alive = useRef(true),
     locked = useRef(false);
@@ -113,6 +116,7 @@ export function useInstitution(
       if (alive.current) {
         setPending(null);
         setConfirmed((x) => x + 1);
+        notify.success("Changes saved.");
         setReload((x) => x + 1);
       }
       return true;

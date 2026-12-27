@@ -1,3 +1,4 @@
+import { useFeedback } from "../lib/notifications";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { request, ApiError, errorMessage, type Choice } from "../lib/api";
 import {
@@ -41,6 +42,7 @@ export function Appearance({
       version: number;
       theme: Theme;
     } | null>(null);
+  useFeedback(error, notice);
   const previewRef = useRef(onPreview);
   previewRef.current = onPreview;
   const q = new URLSearchParams({

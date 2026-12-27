@@ -1,3 +1,4 @@
+import { useFeedback } from "../lib/notifications";
 import { useEffect, useState, type FormEvent } from "react";
 import { request, errorMessage, ApiError, type Choice } from "../lib/api";
 export type TeachingSelection = {
@@ -66,6 +67,7 @@ export function TeachingOperations({
     [data, setData] = useState<Data | null>(null),
     [error, setError] = useState(""),
     [refresh, setRefresh] = useState(0);
+  useFeedback(error);
   function select(s: TeachingSelection) {
     setSelection(s);
     onSelect(s);

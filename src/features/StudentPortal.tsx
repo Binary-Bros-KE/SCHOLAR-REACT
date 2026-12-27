@@ -1,3 +1,4 @@
+import { useFeedback } from "../lib/notifications";
 import { useEffect, useState } from "react";
 import { request, errorMessage, ApiError, type Choice } from "../lib/api";
 type Money = {
@@ -51,6 +52,7 @@ export function StudentPortal({
   const [data, setData] = useState<Data | null>(null),
     [error, setError] = useState(""),
     [refresh, setRefresh] = useState(0);
+  useFeedback(error);
   useEffect(() => {
     const controller = new AbortController();
     let active = true;

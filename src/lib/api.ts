@@ -22,7 +22,7 @@ export type Session = {
 };
 export type Workspace = {
   appearance: AppearanceRecord;
-  context: Choice & { actions: string[] };
+  context: Choice & { actions: string[]; tabs?: string[] | null; roleName?: string | null };
   summary: {
     students: number;
     activeStudents: number;
@@ -94,10 +94,8 @@ export const errorMessage = (error: unknown) =>
         STALE_APPEARANCE:
           "The school theme changed. Reload the saved theme and try again.",
         INVALID_CREDENTIALS: "The email or password is incorrect.",
-        INVITATION_UNAVAILABLE:
-          "This invitation expired, was revoked or has already been accepted. Ask your administrator to reissue it.",
         RECOVERY_UNAVAILABLE:
-          "This recovery token expired or was already used. Request a new token.",
+          "This recovery code expired or was already used. Request a new code.",
         SHARED_IDENTITY_RECOVERY_REQUIRES_OPERATOR:
           "This identity belongs to more than one institution. Password recovery requires the account owner or platform operator; this institution cannot reset it.",
         STALE_EMPLOYEE:
@@ -105,8 +103,6 @@ export const errorMessage = (error: unknown) =>
         CONFLICT:
           "A record with these details already exists. Refresh and check the employee number or department name.",
         INVALID_DEPARTMENT: "Select an active department in this institution.",
-        EMPLOYEE_ACTIVATION_FIELDS_REQUIRED:
-          "Set the department, job title and employment start date before activation.",
         CANNOT_CHANGE_SELF:
           "You cannot change your own access through employee administration.",
         OWNER_PROTECTED:
@@ -115,7 +111,8 @@ export const errorMessage = (error: unknown) =>
         INVALID_SCOPE:
           "Choose records belonging to this institution and the selected role.",
         MEMBERSHIP_EXISTS:
-          "This identity is already a member. Link its existing institution account instead of accepting another invitation.",
+          "An account with this email already exists. Choose \"Link an existing institution account\" instead.",
+        PASSWORD_TOO_SHORT: "Enter your password (at least 5 characters).",
         PASSWORD_REQUIRES_12_CHARACTERS:
           "Enter your account password (at least 12 characters).",
         RATE_LIMITED: "Too many sign-in attempts. Please wait a minute.",
@@ -141,6 +138,8 @@ export const errorMessage = (error: unknown) =>
         PLATFORM_FORBIDDEN: "Platform access is unavailable for this account.",
         SUBSCRIPTION_REQUIRED:
           "Your institution needs an active subscription. Contact your institution administrator.",
+        TENANT_LICENCE_INVALID:
+          "Your institution's access is unavailable. Contact Scholar platform support.",
         LICENCE_UNAVAILABLE:
           "This licence key is invalid, expired, revoked or already used for this institution.",
         LICENCE_STALE_COVERAGE:
@@ -149,10 +148,6 @@ export const errorMessage = (error: unknown) =>
           "The subscription invoice is not fully settled. Contact the platform operator.",
         TENANT_SUSPENDED:
           "This institution is suspended. Contact the platform operator.",
-        OWNER_VERIFICATION_REQUIRED:
-          "Verify the owner and institution before issuing activation.",
-        ONBOARDING_EXISTS:
-          "A pending owner activation already exists for this institution and email. Reissue or revoke it first.",
         DATABASE_NOT_CONFIGURED:
           "The school server is not connected to its database. Ask your administrator to finish setup.",
         UNAUTHORIZED: "Your session has ended. Please sign in again.",
@@ -410,6 +405,228 @@ export const errorMessage = (error: unknown) =>
           NOT_FOUND: "This record is unavailable in your institution.",
           OPERATION_REUSED:
             "This request identifier has already been used for a different change. Refresh before continuing.",
+          COURSE_INVALID:
+            "Check the course name, fee, duration, description and card color.",
+          COURSE_EXAMS_REQUIRED: "Add between one and twenty exams.",
+          COURSE_INVALID_EXAM: "Give every exam a name of up to 100 characters.",
+          COURSE_INVALID_WEIGHT:
+            "Give each exam a weight between 0.01% and 100%, with at most two decimal places.",
+          COURSE_DUPLICATE_EXAM: "Each exam in a course needs a different name.",
+          COURSE_NAME_TAKEN: "An active course already uses this name.",
+          COURSE_EXISTS: "This course already exists. Refresh the course list.",
+          COURSE_EXAM_HAS_RESULTS:
+            "An exam you removed already has student scores. Keep it in the scheme, or clear those scores first.",
+          STALE_COURSE:
+            "This course or student record changed. Refresh and review it before saving.",
+          COURSE_ARCHIVED:
+            "This course is archived. Restore it before making changes.",
+          COURSE_STUDENT_UNAVAILABLE:
+            "Choose an active student from this institution.",
+          COURSE_ALREADY_ENROLLED: "This student is already enrolled in this course.",
+          COURSE_ENROLLMENT_INACTIVE:
+            "This student has been withdrawn from the course.",
+          COURSE_EXAM_NOT_IN_SCHEME:
+            "Scores can only be recorded for this course's exams. Refresh the course.",
+          STUDENT_ADMISSION_ABBREVIATION_REQUIRED:
+            "Set your institution's abbreviation in System → Institution before admitting students.",
+          STALE_INSTITUTION_PROFILE:
+            "Someone else changed the institution details. Reload the page and review them before saving.",
+          INSTITUTION_INVALID_NAME: "Enter the institution name (up to 200 characters).",
+          INSTITUTION_INVALID_SHORT_NAME: "The short name can be up to 60 characters.",
+          INSTITUTION_INVALID_ABBREVIATION:
+            "Use 2–6 letters or numbers for the abbreviation, starting with a letter (e.g. ARB).",
+          INSTITUTION_INVALID_LOCATION: "Check the address, city and country.",
+          INSTITUTION_INVALID_OWNER_NAME: "The owner name can be up to 100 characters.",
+          INSTITUTION_INVALID_OWNER_PHONE: "Enter a valid owner phone number, for example +254712345678.",
+          INSTITUTION_INVALID_OWNER_EMAIL: "Enter a valid owner email address.",
+          INSTITUTION_INVALID_LOGO: "Upload the logo as a PNG, JPEG or WebP image.",
+          INSTITUTION_INVALID_FAVICON: "Upload the favicon as a PNG, JPEG or WebP image.",
+          STUDENT_ADMISSION_COURSE_UNAVAILABLE:
+            "Choose an active course. Refresh if a course was recently archived.",
+          STUDENT_ADMISSION_NUMBER_TAKEN:
+            "Another student already has this admission number.",
+          STUDENT_ADMISSION_FEE_EXCEEDS_COURSE:
+            "The upfront fee cannot be more than the course fee.",
+          STUDENT_ADMISSION_INVALID_ADMISSION_NUMBER:
+            "Use letters, numbers, slashes, dots, hyphens or underscores for the admission number.",
+          STUDENT_ADMISSION_INVALID_ADMISSION_DATE:
+            "The admission date must be a valid date, today or earlier.",
+          STUDENT_ADMISSION_INVALID_COHORT_DATE: "Enter a valid cohort start date.",
+          STUDENT_ADMISSION_INVALID_BIRTH_DATE:
+            "Enter a valid date of birth in the past.",
+          STUDENT_ADMISSION_INVALID_NAME: "Enter the student's first and last name.",
+          STUDENT_ADMISSION_INVALID_GENDER: "Select the student's gender.",
+          STUDENT_ADMISSION_INVALID_RELIGION: "Select a religion from the list.",
+          STUDENT_ADMISSION_INVALID_NATIONALITY:
+            "Nationality can be up to 60 characters.",
+          STUDENT_ADMISSION_INVALID_EMAIL: "Enter a valid email address.",
+          STUDENT_ADMISSION_INVALID_PHONE:
+            "Enter a valid phone number, for example +254712345678.",
+          STUDENT_ADMISSION_INVALID_NATIONAL_ID:
+            "Enter a valid National ID or passport number (4–30 letters or numbers).",
+          STUDENT_ADMISSION_INVALID_FEE:
+            "Enter the upfront fee in KSH with at most two decimal places.",
+          STUDENT_ADMISSION_INVALID_PAYMENT_METHOD: "Choose how the fee was paid.",
+          STUDENT_ADMISSION_INVALID_TRANSACTION_CODE:
+            "Use letters, numbers or hyphens for the payment reference.",
+          PAYMENT_METHOD_UNAVAILABLE:
+            "That payment method is no longer available. Reload and choose another, or turn it back on in Payment methods.",
+          PAYMENT_REFERENCE_REQUIRED: "Enter the payment reference for this payment method.",
+          PAYMENT_METHOD_NAME_TAKEN: "A payment method with this name already exists.",
+          PAYMENT_METHOD_NOT_FOUND: "This payment method was deleted. Reload the page.",
+          STALE_PAYMENT_METHOD: "Someone else changed this payment method. Reload the page and try again.",
+          PAYMENT_METHOD_INVALID_NAME: "Enter a name for the payment method (up to 60 characters).",
+          PAYMENT_METHOD_INVALID_CODE: "Keep the code and its label short (up to 60 and 40 characters).",
+          PAYMENT_METHOD_INVALID_SECONDARY_CODE: "Keep the secondary code and its label short (up to 60 and 40 characters).",
+          STUDENT_ADMISSION_INVALID_EMERGENCY_CONTACT:
+            "Complete the emergency contact's name, relation and a valid phone number.",
+          APPLICATION_NOT_FOUND: "This application no longer exists. Refresh the list.",
+          STALE_APPLICATION:
+            "Someone else updated this application. Close it and open it again to see the latest.",
+          APPLICATION_INVALID_TRANSITION:
+            "This application has moved on. Close it and open it again to see its current status.",
+          APPLICATION_REASON_REQUIRED: "Give a reason for the rejection (3–1000 characters).",
+          APPLICATION_DEPOSIT_TOO_LOW:
+            "The deposit paid is less than the required admission deposit.",
+          APPLICATION_NO_FAILED_EMAIL: "There is no failed email to send again.",
+          STALE_ADMISSION_SETTINGS:
+            "Someone else changed these settings. Reload the page and review them before saving.",
+          ADMISSION_SETTINGS_INVALID_DEPOSIT:
+            "Enter a deposit percentage from 0 to 100, or a fixed amount in KSH.",
+          ADMISSION_SETTINGS_INVALID_PAYMENT_INSTRUCTIONS:
+            "Payment instructions can be up to 1000 characters.",
+          ADMISSION_SETTINGS_INVALID_MAIL_HOST: "Enter a valid SMTP server name, for example smtp.gmail.com.",
+          ADMISSION_SETTINGS_INVALID_MAIL_PORT: "Enter a port number from 1 to 65535 (usually 465 or 587).",
+          ADMISSION_SETTINGS_INVALID_MAIL_SECURITY: "Choose the connection security.",
+          ADMISSION_SETTINGS_INVALID_MAIL_USERNAME: "The username can be up to 254 characters.",
+          ADMISSION_SETTINGS_INVALID_MAIL_PASSWORD: "The app password can be up to 500 characters.",
+          ADMISSION_SETTINGS_INVALID_MAIL_FROM:
+            "Enter a valid sender email address (required when an SMTP server is set).",
+          MAIL_NOT_CONFIGURED: "Set up the SMTP server and sender email, then save, before sending.",
+          MAIL_HOST_NOT_ALLOWED: "This mail server address is not allowed. Use your provider's public SMTP server.",
+          MAIL_PORT_NOT_ALLOWED: "Use a standard mail port: 465, 587, 25 or 2525.",
+          MAIL_HOST_UNREACHABLE: "The SMTP server name could not be found. Check the spelling.",
+          INVALID_EMAIL: "Enter a valid email address.",
+          STAFF_INVALID_NAME: "Enter the employee's first and last name.",
+          STAFF_INVALID_NUMBER: "The employee number can be up to 50 characters.",
+          STAFF_INVALID_EMAIL: "Enter a valid email address.",
+          STAFF_INVALID_PHONE: "The phone number can be up to 50 characters.",
+          STAFF_INVALID_POSITION: "Enter the job title.",
+          STAFF_INVALID_START_DATE: "Enter a valid start date.",
+          STAFF_INVALID_DEPARTMENT: "Choose an active department.",
+          STAFF_INVALID_ROLE: "Choose what this employee can do in the system.",
+          STAFF_INVALID_DEPARTMENT_NAME: "Enter a department name (up to 100 characters).",
+          STAFF_EMAIL_REQUIRED: "An email address is needed: it is the employee's sign-in.",
+          STAFF_EMAIL_IN_USE: "This email already has a Scholar sign-in. Use a different email address.",
+          STAFF_PASSWORD_TOO_SHORT: "The password must be at least 5 characters.",
+          STAFF_LOGIN_SHARED:
+            "This sign-in is also used at another institution, so its email and password can't be changed here.",
+          STAFF_OWNER_PROTECTED: "The institution owner's access can't be changed here.",
+          STAFF_CANNOT_CHANGE_SELF: "You can't change or remove your own access.",
+          STAFF_NOT_FOUND: "This employee no longer exists. Refresh the list.",
+          STALE_EMPLOYEE: "Someone else changed this employee. Close and open it again.",
+          STAFF_TERMINATED: "This employee is terminated. Reinstate them first.",
+          STAFF_NOT_TERMINATED: "This employee is not terminated.",
+          STAFF_REINSTATE_DETAILS_REQUIRED: "Set a department and job title before reinstating.",
+          STAFF_DEPARTMENT_EXISTS: "A department with this name already exists.",
+          STAFF_DEPARTMENT_IN_USE:
+            "This department still has employees. Move them first, or deactivate the department instead.",
+          STAFF_DEPARTMENT_NOT_FOUND: "This department no longer exists. Refresh the page.",
+          STAFF_INVALID_EMPLOYMENT_TYPE: "Choose whether the employee is official or casual.",
+          STAFF_INVALID_TABS: "Those tabs could not be saved. Refresh the page and try again.",
+          STAFF_INVALID_ROLE_NAME: "Enter a role name (up to 60 characters).",
+          STAFF_INVALID_ACCESS: "Choose the access level the role is based on.",
+          STALE_ROLE: "Someone else changed this role. Refresh the page and review it.",
+          STAFF_ROLE_EXISTS: "A role with this name already exists.",
+          STAFF_ROLE_LOCKED: "Super admin always sees every tab.",
+          STAFF_ROLE_BUILT_IN: "Built-in roles cannot be deleted. You can change their tabs instead.",
+          STAFF_ROLE_IN_USE: "This role is assigned to employees. Give them another role first.",
+          LOGIN_IS_STUDENT: "This sign-in belongs to a student, so it can't also be a staff login.",
+          LOGIN_IS_STAFF: "This sign-in belongs to a staff member, so it can't also be a student login.",
+          COHORT_NOT_FOUND: "This cohort no longer exists. Refresh the page.",
+          STUDENT_NOT_FOUND: "This student no longer exists. Refresh the page.",
+          PROFILE_INVALID_PHOTO: "That picture couldn't be used. Choose a JPEG, PNG or WebP photo.",
+          DOCUMENT_INVALID_KIND: "Choose what kind of document this is.",
+          DOCUMENT_INVALID_NAME: "The file name is too long. Rename the file and try again.",
+          DOCUMENT_INVALID_TYPE: "Upload a PDF, JPEG, PNG or WebP file.",
+          DOCUMENT_INVALID_FILE: "This file is damaged or isn't the type its name says. Save it again as a PDF or picture.",
+          DOCUMENT_TOO_LARGE: "Files can be up to 3 MB.",
+          DOCUMENT_NOT_FOUND: "This document no longer exists. Refresh the page.",
+          GRADUATION_INVALID_DATE: "Enter a graduation date that is today or earlier.",
+          GRADUATION_INVALID_REASON: "Give a reason (up to 500 characters).",
+          GRADUATION_RESULTS_INCOMPLETE: "A selected student doesn't have every exam recorded yet.",
+          GRADUATION_FEES_OUTSTANDING: "A selected student still owes fees. Clear the balance first, or a super admin can allow it with a reason.",
+          GRADUATION_WAIVER_FORBIDDEN: "Only a super admin can graduate students who still owe fees.",
+          GRADUATION_ALREADY: "A selected student has already graduated from this course.",
+          GRADUATION_ALREADY_REVOKED: "This certificate is already revoked.",
+          GRADUATION_NOT_FOUND: "This certificate no longer exists. Refresh the page.",
+          GRADUATION_RESULTS_LOCKED: "This student has graduated, so their results are locked. Revoke the certificate in Alumni to change them.",
+          GRADUATION_INVALID_NUMBER: "Enter the certificate number as printed, for example ARB-2026-00012.",
+          GRADUATION_INVALID_COMMAND: "This graduation action isn't available.",
+          FEE_INVALID_AMOUNT: "Enter an amount greater than zero.",
+          FEE_INVALID_DATE: "Enter a payment date that is today or earlier.",
+          FEE_INVALID_REFERENCE: "Use letters and numbers only for the payment reference.",
+          FEE_INVALID_NOTE: "Keep the note to 200 characters.",
+          FEE_INVALID_REASON: "Give a reason for cancelling this payment.",
+          FEE_EXCEEDS_BALANCE: "This is more than the student owes. Enter the balance or less.",
+          FEE_PAYMENT_NOT_FOUND: "This payment no longer exists. Refresh the page.",
+          FEE_INVALID_COMMAND: "This fee action isn't available.",
+          TUTOR_NOT_LINKED: "Your login isn't linked to an employee record yet. Ask your administrator to set up your employee profile.",
+          LESSON_NOT_FOUND: "This lesson no longer exists. Refresh the page.",
+          STALE_LESSON: "This lesson changed in another window. Refresh and try again.",
+          LESSON_HAS_ATTENDANCE: "Attendance was taken for this lesson, so it can't be deleted. Cancel it instead.",
+          LESSON_CANCELLED: "This lesson is cancelled. Set it back to planned to take attendance.",
+          LESSON_IN_FUTURE: "Attendance can be taken on the day of the lesson or later.",
+          CLASSROOM_INVALID_TIME: "The lesson must end after it starts.",
+          CLASSROOM_INVALID_DATE: "Choose a valid date.",
+          CLASSROOM_INVALID_WEEKS: "Choose between 1 and 12 weeks.",
+          CLASSROOM_INVALID_TOPIC: "Keep the topic under 160 characters.",
+          CLASSROOM_INVALID_NOTES: "Keep the notes under 4,000 characters.",
+          CLASSROOM_INVALID_ATTENDANCE: "Mark at least one student.",
+          CLASSROOM_NOT_IN_COHORT: "A student here is no longer in this cohort. Refresh and try again.",
+          CLASSROOM_INVALID_TITLE: "Enter a quiz title (up to 120 characters).",
+          CLASSROOM_INVALID_DATES: "The due date must be after the opening date.",
+          CLASSROOM_INVALID_QUESTIONS: "Add between 1 and 100 questions.",
+          CLASSROOM_INVALID_QUESTION: "Every question needs its question text.",
+          CLASSROOM_INVALID_POINTS: "Each question is worth 1 to 100 points.",
+          CLASSROOM_INVALID_OPTIONS: "Multiple-choice questions need 2 to 8 different options.",
+          CLASSROOM_INVALID_ANSWER: "Choose the correct answer for every question.",
+          CLASSROOM_INVALID_ANSWERS: "Some answers are not valid. Refresh the quiz and try again.",
+          CLASSROOM_INVALID_MARKS: "Marks must be whole points up to each question's value.",
+          CLASSROOM_INVALID_FEEDBACK: "Keep feedback under 2,000 characters.",
+          QUIZ_NOT_FOUND: "This quiz is no longer available.",
+          STALE_QUIZ: "This quiz changed in another window. Refresh and try again.",
+          STALE_SUBMISSION: "This submission changed in another window. Refresh and try again.",
+          SUBMISSION_NOT_FOUND: "This submission no longer exists.",
+          QUIZ_HAS_SUBMISSIONS: "Students have already answered this quiz, so its questions can't change.",
+          QUIZ_UNCHANGED: "The quiz is already in that state.",
+          QUIZ_NOT_OPEN: "This quiz isn't open yet.",
+          QUIZ_CLOSED: "This quiz is closed.",
+          QUIZ_ALREADY_SUBMITTED: "You've already submitted this quiz.",
+          PROFILE_WRONG_PASSWORD: "Your current password is incorrect.",
+          PROFILE_INVALID_NAME: "Enter your name (up to 120 characters).",
+          COHORT_INVALID_NAME: "Enter a cohort name (up to 80 characters).",
+          COHORT_INVALID_COURSE: "Choose an active course for the cohort.",
+          COHORT_INVALID_TUTOR: "Choose a tutor from the list: an employee with the Tutor role.",
+          COHORT_INVALID_SCHEDULE: "The timetable label can be up to 30 characters.",
+          COHORT_INVALID_DAYS: "Choose at least one class day.",
+          COHORT_INVALID_TIME: "Enter class times, with the end after the start.",
+          COHORT_INVALID_DATES: "Check the dates: the end date can't be before the start date.",
+          COHORT_INVALID_CAPACITY: "Capacity must be a whole number from 1, or left blank for no limit.",
+          COHORT_NAME_TAKEN: "Another active cohort already has this name.",
+          COHORT_ARCHIVED: "This cohort is archived. Restore it before adding students.",
+          COHORT_FULL: "This cohort is full. Raise its capacity or choose another cohort.",
+          COHORT_CAPACITY_BELOW_STUDENTS: "The cohort already has more students than that capacity.",
+          COHORT_HAS_STUDENTS: "Remove or transfer the cohort's students before deleting it.",
+          COHORT_STUDENT_NOT_IN_COURSE: "That student isn't enrolled in this cohort's course.",
+          COHORT_ALREADY_MEMBER: "That student is already in this cohort.",
+          COHORT_STUDENT_IN_OTHER_COHORT: "That student is already in another cohort for this course. Transfer them instead.",
+          COHORT_DIFFERENT_COURSE: "A cohort only holds students of its own course.",
+          COHORT_MEMBER_NOT_FOUND: "That student is no longer in this cohort. Refresh the page.",
+          COHORT_UNCHANGED: "The cohort is already in that state.",
+          STALE_COHORT: "Someone else changed this cohort. Close it and open it again.",
+          COURSE_SCORE_INVALID:
+            "Enter scores as percentages from 0 to 100, with at most two decimal places.",
         } as Record<string, string>
       )[error.code] ??
       "The server could not complete the request. Please try again.")

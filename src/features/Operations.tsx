@@ -1,6 +1,6 @@
+import { useFeedback } from "../lib/notifications";
 import { useEffect, useState } from "react";
 import { request, errorMessage, ApiError, type Choice } from "../lib/api";
-import { formatKES } from "../domain/finance.js";
 type AuditRow = {
   sequence: string;
   event: string;
@@ -16,20 +16,19 @@ export function Operations({
   choice: Choice;
   onAccessDenied: () => void;
 }) {
-  const [report, setReport] = useState<Record<string, string> | null>(null),
-    [audit, setAudit] = useState<Audit | null>(null),
+  const [audit, setAudit] = useState<Audit | null>(null),
     [error, setError] = useState(""),
     [refresh, setRefresh] = useState(0),
     [cursor, setCursor] = useState<{ after: string; through: string } | null>(
       null,
     );
+  useFeedback(error);
   useEffect(() => {
     const controller = new AbortController();
     const signal = AbortSignal.any([
       controller.signal,
       AbortSignal.timeout(15000),
     ]);
-    setReport(null);
     setAudit(null);
     setError("");
     const q = new URLSearchParams({
@@ -42,19 +41,9 @@ export function Operations({
       a.set("after", cursor.after);
       a.set("through", cursor.through);
     }
-    void Promise.all([
-      request<Record<string, string>>("/web/operations/report?" + q, {
-        signal,
-      }),
-      request<Audit>("/web/operations/audit?" + a, {
-        signal,
-      }),
-    ])
-      .then(([r, h]) => {
-        if (!controller.signal.aborted) {
-          setReport(r);
-          setAudit(h);
-        }
+    void request<Audit>("/web/operations/audit?" + a, { signal })
+      .then((h) => {
+        if (!controller.signal.aborted) setAudit(h);
       })
       .catch((e) => {
         if (!controller.signal.aborted) {
@@ -81,11 +70,7 @@ export function Operations({
   }
   return (
     <section className="panel institution-feature">
-      <h2>Reports & audit</h2>
-      <p>
-        Current institution totals and a bounded audit view. Financial amounts
-        are KES.
-      </p>
+      <h2>Audit trail</h2>
       <button
         className="secondary"
         onClick={() => {
@@ -93,51 +78,12 @@ export function Operations({
           setRefresh((x) => x + 1);
         }}
       >
-        Refresh reports
+        Refresh
       </button>
       {error && <p role="alert">{error}</p>}
-      {!error && !report && <p role="status">Loading reports…</p>}
-      {report && (
-        <>
-          <p>Generated: {new Date(report.generated_at).toLocaleString()}</p>
-          <dl>
-            {[
-              "students",
-              "active_memberships",
-              "active_programs",
-              "registered_courses",
-              "published_offerings",
-            ].map((k) => (
-              <div key={k}>
-                <dt>{k.replaceAll("_", " ")}</dt>
-                <dd>{report[k]}</dd>
-              </div>
-            ))}
-            {[
-              "invoiced_minor",
-              "collected_minor",
-              "allocated_minor",
-              "outstanding_minor",
-              "unallocated_minor",
-              "net_minor",
-              "ledger_difference_minor",
-            ].map((k) => (
-              <div key={k}>
-                <dt>{k.replace("_minor", "").replaceAll("_", " ")}</dt>
-                <dd>{formatKES(report[k])}</dd>
-              </div>
-            ))}
-          </dl>
-          <p>
-            Outstanding is issued invoices less active allocations. Unallocated
-            is posted receipts less active allocations. Ledger difference should
-            be zero; these totals do not establish bank reconciliation.
-          </p>
-        </>
-      )}
+      {!error && !audit && <p role="status">Loading audit trail…</p>}
       {audit && (
         <>
-          <h3>Audit trail</h3>
           <p>
             Events through sequence {audit.through}. Up to 100 events per page.
             Export includes only this page, with actor and record IDs; private

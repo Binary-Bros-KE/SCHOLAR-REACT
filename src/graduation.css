@@ -1,0 +1,339 @@
+/* Classes → Graduation, Students → Alumni, certificates and the public check page. */
+.graduation-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.graduation-cohorts ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.institution-feature button.graduation-cohort {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--tone);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.institution-feature button.graduation-cohort:hover {
+  background: var(--color-surface-alt);
+}
+.institution-feature button.graduation-cohort.is-active {
+  background: var(--color-surface-alt);
+  border-color: var(--tone);
+}
+.graduation-cohort strong {
+  font-size: 13px;
+}
+.graduation-cohort span {
+  font-size: 11px;
+  color: var(--color-secondary);
+  font-weight: 500;
+}
+.graduation-cohort-select {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+@media (max-width: 900px) {
+  .graduation-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .graduation-cohorts ul {
+    display: none;
+  }
+  .graduation-cohort-select {
+    display: flex;
+  }
+}
+.graduation-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.graduation-head h2 {
+  margin: 0;
+}
+.graduation-head p {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+.graduation-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.graduation-date {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+}
+.graduation-waive {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--color-warning-soft);
+}
+.graduation-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.graduation-table input[type="checkbox"],
+.graduation-check input {
+  width: 18px;
+  height: 18px;
+}
+.graduation-table td:first-child {
+  width: 40px;
+}
+@media (max-width: 640px) {
+  .graduation-date {
+    margin-left: 0;
+  }
+  .graduation-table td:first-child {
+    width: 100%;
+  }
+}
+
+/* The student's certificate on the Results page. */
+.classroom-certificate.is-issued {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.classroom-certificate.is-issued > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* The certificate itself. */
+.certificate-dialog {
+  width: min(960px, calc(100vw - 32px));
+  max-width: none;
+}
+.certificate-sheet {
+  margin: 8px 0 16px;
+  padding: 14px;
+  border-radius: 6px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+.certificate-frame {
+  position: relative;
+  padding: clamp(20px, 5vw, 48px) clamp(16px, 5vw, 56px);
+  border: 3px double var(--color-primary);
+  outline: 1px solid var(--color-border);
+  outline-offset: 6px;
+  text-align: center;
+  color: var(--color-text);
+  overflow: hidden;
+}
+.certificate-frame p {
+  margin: 6px 0;
+  font-size: 14px;
+}
+.certificate-frame header h2 {
+  margin: 6px 0 2px;
+  font-size: clamp(18px, 3vw, 24px);
+  letter-spacing: 0.02em;
+}
+.certificate-frame header p {
+  color: var(--color-secondary);
+  font-size: 12px;
+}
+.certificate-logo {
+  max-height: 64px;
+  max-width: 160px;
+  object-fit: contain;
+}
+.certificate-frame .certificate-title {
+  margin: 18px 0 14px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(22px, 4vw, 34px);
+  color: var(--color-primary-text);
+  letter-spacing: 0.04em;
+}
+.certificate-frame .certificate-name {
+  margin: 10px 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(22px, 4.5vw, 38px);
+  font-style: italic;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.certificate-frame .certificate-course {
+  margin: 8px 0;
+  font-size: clamp(16px, 3vw, 22px);
+  font-weight: 700;
+}
+.certificate-frame .certificate-date {
+  margin-top: 14px;
+  font-weight: 600;
+}
+.certificate-signatures {
+  display: flex;
+  justify-content: space-around;
+  gap: 24px;
+  margin: 40px 0 18px;
+}
+.certificate-signatures span {
+  flex: 0 1 200px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-text);
+  font-size: 12px;
+  color: var(--color-secondary);
+}
+.certificate-frame footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  font-size: 11px;
+  color: var(--color-secondary);
+}
+.certificate-void {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-18deg);
+  padding: 6px 24px;
+  border: 3px solid var(--color-danger-text);
+  color: var(--color-danger-text);
+  font-size: clamp(24px, 6vw, 48px);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  pointer-events: none;
+}
+.certificate-facts {
+  margin-bottom: 8px;
+}
+@media print {
+  body:has(.fee-print[open]) .certificate-sheet,
+  body:has(.fee-print[open]) .certificate-sheet * {
+    visibility: visible;
+  }
+  .fee-print[open] .certificate-sheet {
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* The public check page. */
+.verify-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: start center;
+  padding: clamp(24px, 8vh, 80px) 16px;
+  background: var(--color-background);
+}
+.verify-panel {
+  width: min(560px, 100%);
+  display: grid;
+  gap: 14px;
+}
+.verify-panel h1 {
+  margin: 0;
+  font-size: 22px;
+}
+.verify-panel p {
+  margin: 0;
+}
+.verify-result {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--color-success-soft);
+}
+.verify-result.is-missing {
+  background: var(--color-danger-soft);
+}
+.verify-result .status-badge {
+  justify-self: start;
+}
+.graduation-table td strong,
+.alumni-table td strong {
+  display: block;
+}
+.graduation-table td span:not(.status-badge),
+.alumni-table td > span:not(.status-badge) {
+  display: block;
+  color: var(--color-secondary);
+}
+.institution-feature button.graduation-cohort strong {
+  color: var(--color-text);
+}
+
+/* Oversight → Reports (features/Reports.tsx). */
+.report-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.report-section {
+  margin-bottom: 16px;
+}
+.report-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.report-head h3 {
+  margin: 0;
+}
+.report-head p {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+.report-table th.report-number,
+.report-table td.report-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.institution-feature .report-tabs .course-filter {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+@media (max-width: 640px) {
+  .report-table td.report-number {
+    text-align: right;
+  }
+}

@@ -1,0 +1,228 @@
+/* Finance → Fees and the student's Fees page (features/Fees.tsx, lib/fees.tsx). */
+.fees-table td.transaction-amount,
+.fee-payments td.transaction-amount {
+  text-align: right;
+}
+.fees-table .fee-balance {
+  color: var(--color-warning-text, var(--color-text));
+}
+.fee-row-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+.institution-feature .fee-row-actions button {
+  padding: 7px 12px;
+  font-size: 12px;
+}
+.fee-row-actions button + button {
+  margin-left: 6px;
+}
+@media (max-width: 640px) {
+  .fee-row-actions {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .fee-row-actions button + button {
+    margin-left: 0;
+  }
+}
+
+.fee-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 16px 0;
+}
+.fee-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.fee-form label > .text-secondary {
+  font-weight: 400;
+  font-size: 11px;
+}
+.fee-form-wide {
+  grid-column: 1 / -1;
+}
+.fee-amount-row {
+  display: flex;
+  gap: 8px;
+}
+.fee-amount-row input {
+  flex: 1;
+  min-width: 0;
+}
+.institution-feature .fee-amount-row button {
+  white-space: nowrap;
+  padding: 8px 12px;
+}
+@media (max-width: 560px) {
+  .fee-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fee-document {
+  display: grid;
+  gap: 16px;
+}
+.fee-document-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+.fee-document-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.fee-document-head p {
+  margin: 4px 0 0;
+  color: var(--color-secondary);
+  font-size: 13px;
+}
+.institution-feature dl.fee-summary,
+dl.fee-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.fee-summary div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--color-surface-alt);
+}
+.fee-summary dt {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-secondary);
+}
+.institution-feature .fee-summary dd,
+.fee-summary dd {
+  color: var(--color-text);
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.fee-summary .is-owing dd {
+  color: var(--color-danger-text);
+}
+@media (max-width: 560px) {
+  .institution-feature dl.fee-summary,
+  dl.fee-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.fee-courses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.fee-courses li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.institution-feature dl.fee-document-facts,
+dl.fee-document-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 18px;
+  margin: 0;
+}
+.fee-document-facts div {
+  display: contents;
+}
+.fee-document-facts dt {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-secondary);
+}
+.institution-feature .fee-document-facts dd,
+.fee-document-facts dd {
+  text-align: left;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.fee-cancel {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+.fee-cancel label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.fee-cancel p {
+  margin: 0;
+  font-size: 12px;
+}
+
+/* Printing a statement or receipt prints only that document. */
+@media print {
+  body:has(.fee-print[open]) *,
+  body:has(.fee-page-print) * {
+    visibility: hidden;
+  }
+  .fee-print[open] .fee-document,
+  .fee-print[open] .fee-document *,
+  .fee-page-print .fee-document,
+  .fee-page-print .fee-document * {
+    visibility: visible;
+  }
+  .fee-print[open] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    transform: none;
+    box-shadow: none;
+  }
+  .fee-print[open] .classroom-dialog-body {
+    padding: 0;
+  }
+  .fee-page-print .fee-document {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+  .fee-print[open]::backdrop {
+    display: none;
+  }
+  .fee-document .table-scroll {
+    overflow: visible;
+  }
+}
+/* Transactions' table rules dim every cell span; badges keep their tone colours. */
+.institution-feature .transactions-table td span.status-badge {
+  display: inline-block;
+  color: var(--on-tone);
+  font-size: 11px;
+}

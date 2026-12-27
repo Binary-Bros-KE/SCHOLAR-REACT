@@ -1,3 +1,4 @@
+import { useFeedback } from "../lib/notifications";
 import { useEffect, useState } from "react";
 import { request, errorMessage, type Choice, type Workspace } from "../lib/api";
 import { StudentTable } from "../components/StudentTable";
@@ -21,6 +22,7 @@ export function Records({
     [stack, setStack] = useState<(string | null)[]>([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  useFeedback(error);
   useEffect(() => {
     const controller = new AbortController();
     setBusy(true);

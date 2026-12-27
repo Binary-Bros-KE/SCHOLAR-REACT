@@ -1,39 +1,57 @@
+import { useFeedback } from "./lib/notifications";
 import { Appearance } from "./features/Appearance";
+import { Courses } from "./features/Courses";
 import {
   applyTheme,
   DEFAULT_THEME,
+  rememberTheme,
+  rememberedTheme,
   type Theme,
   type AppearanceRecord,
 } from "./lib/theme";
-import { CompletionReview } from "./features/CompletionReview";
-import { GradingPolicies } from "./features/GradingPolicies";
-import { AcademicRecords } from "./features/AcademicRecords";
-import { Progression } from "./features/Progression";
-import { InstitutionReports } from "./features/InstitutionReports";
-import { StudentPortal } from "./features/StudentPortal";
-import { People } from "./features/People";
-import { Academics } from "./features/Academics";
-import { Admissions } from "./features/Admissions";
-import { Students } from "./features/Students";
-import { WorkQueues, type QueueSelection } from "./features/WorkQueues";
-import {
-  StudentJourney,
-  type JourneySelection,
-} from "./features/StudentJourney";
+import { StudentAdmission } from "./features/StudentAdmission";
+import { Applications } from "./features/Applications";
+import { AdmissionSettings } from "./features/AdmissionSettings";
+import { PaymentMethods } from "./features/PaymentMethods";
+import { Dashboard } from "./features/Dashboard";
+import { StudentsDirectory } from "./features/StudentsDirectory";
+import { Employees } from "./features/Employees";
+import { Departments } from "./features/Departments";
+import { RolesPermissions } from "./features/RolesPermissions";
+import { Cohorts } from "./features/Cohorts";
+import { TutorDashboard } from "./features/tutor/TutorDashboard";
+import { TutorCohorts } from "./features/tutor/TutorCohorts";
+import { ClassPlans } from "./features/tutor/ClassPlans";
+import { Attendance } from "./features/tutor/Attendance";
+import { Quizzes } from "./features/tutor/Quizzes";
+import { Grades } from "./features/tutor/Grades";
+import { StudentDashboard } from "./features/student/StudentDashboard";
+import { StudentClasses } from "./features/student/StudentClasses";
+import { StudentQuizzes } from "./features/student/StudentQuizzes";
+import { StudentResults } from "./features/student/StudentResults";
+import { Settings } from "./features/Settings";
+import { ALWAYS_VISIBLE, savedTabs } from "./lib/tabs";
+import { Institution } from "./features/Institution";
 import { Finance } from "./features/Finance";
-import { Teaching } from "./features/Teaching";
-import {
-  TeachingOperations,
-  type TeachingSelection,
-} from "./features/TeachingOperations";
+import { Transactions } from "./features/Transactions";
+import { Fees } from "./features/Fees";
+import { Graduation } from "./features/Graduation";
+import { Alumni } from "./features/Alumni";
+import { Reports } from "./features/Reports";
+import { NotificationBell } from "./components/NotificationBell";
+import { ProfileAvatar } from "./components/ProfileAvatar";
+import { StudentFees } from "./features/student/StudentFees";
 import { Operations } from "./features/Operations";
 import { Records } from "./features/Records";
 import { EntryAccess } from "./features/EntryAccess";
-import { LicenceAccess } from "./features/LicenceAccess";
-import {
-  InstitutionSetup,
-  type SetupDestination,
-} from "./features/InstitutionSetup";
+// Opens Finance or Student registration at a particular record.
+type SetupDestination = {
+  page: string;
+  studentId?: string;
+  registrationId?: string;
+  invoiceId?: string;
+  kind?: string;
+};
 import React, {
   useEffect,
   useRef,
@@ -50,11 +68,19 @@ import {
   type Workspace,
 } from "./lib/api";
 import { Icon } from "./components/Icon";
+import { clearNotifications } from "./lib/notifications";
 import { Brand } from "./components/Brand";
 const pretty = (s: string) =>
   s.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
 function choiceKey(c: Choice) {
   return `${c.schoolId}/${c.workspace}/${c.legacy ? "legacy" : "scoped"}`;
+}
+function rememberedTab(key: string | null) {
+  try {
+    return key ? localStorage.getItem(key) : null;
+  } catch {
+    return null;
+  }
 }
 export default function App() {
   const [session, setSession] = useState<Session | null>(null),
@@ -64,18 +90,33 @@ export default function App() {
     [choice, setChoice] = useState<Choice | null>(null),
     [data, setData] = useState<Workspace | null>(null),
     [loading, setLoading] = useState(false),
-    [page, setPage] = useState("Dashboard"),
+    [navigation, setNavigation] = useState<{
+      key: string | null;
+      page: string;
+    }>({ key: null, page: "Dashboard" }),
     [menu, setMenu] = useState(false),
     [sidebarCollapsed, setSidebarCollapsed] = useState(false),
     [search, setSearch] = useState(""),
     [refresh, setRefresh] = useState(0);
+  useFeedback(error);
+  const tabStorageKey =
+    session?.user && choice
+      ? `scholar:last-tab:${session.user.id}:${choiceKey(choice)}`
+      : null;
+  useLayoutEffect(
+    () => clearNotifications(),
+    [session?.user?.id, choice?.schoolId, choice?.workspace, choice?.legacy],
+  );
+  function setPage(nextPage: string) {
+    setNavigation({ key: tabStorageKey, page: nextPage });
+    try {
+      if (tabStorageKey) localStorage.setItem(tabStorageKey, nextPage);
+    } catch {
+      /* Browser privacy settings may disable preference storage. */
+    }
+  }
   const [setupDestination, setSetupDestination] =
     useState<SetupDestination | null>(null);
-  const [journeySelection, setJourneySelection] =
-    useState<JourneySelection | null>(null);
-  const [queueSelection, setQueueSelection] = useState<QueueSelection | null>(
-    null,
-  );
   const [schoolTheme, setSchoolTheme] = useState<{
     schoolId: string;
     record: AppearanceRecord;
@@ -96,22 +137,79 @@ export default function App() {
       setPreview(theme && choice ? { schoolId: choice.schoolId, theme } : null),
     [choice?.schoolId],
   );
+  // Before sign-in the school is unknown, so reuse this device's last school theme.
+  const [lastTheme] = useState(rememberedTheme);
+  const savedTheme =
+    schoolTheme && schoolTheme.schoolId === activeSchool
+      ? schoolTheme.record.theme
+      : session?.tenant && session.tenant.id === activeSchool
+        ? (session.tenant.appearance?.theme ?? DEFAULT_THEME)
+        : null;
   const currentTheme =
     preview && preview.schoolId === activeSchool
       ? preview.theme
-      : schoolTheme && schoolTheme.schoolId === activeSchool
-        ? schoolTheme.record.theme
-        : session?.tenant && session.tenant.id === activeSchool
-          ? (session.tenant.appearance?.theme ?? DEFAULT_THEME)
-          : DEFAULT_THEME;
+      : (savedTheme ?? (activeSchool ? DEFAULT_THEME : lastTheme));
   useLayoutEffect(() => applyTheme(currentTheme), [currentTheme]);
+  useEffect(() => {
+    if (savedTheme) rememberTheme(savedTheme);
+  }, [savedTheme]);
   const requestId = useRef(0);
-  const [teachingSelection, setTeachingSelection] =
-    useState<TeachingSelection | null>(null);
-  const [teachingDestination, setTeachingDestination] = useState<{
-    id: string;
-    day: string;
-  } | null>(null);
+  useEffect(() => {
+    if (!choice || !session?.authenticated) return;
+    const controller = new AbortController();
+    let checking = false,
+      denied = false;
+    const check = async () => {
+      if (checking || controller.signal.aborted) return;
+      checking = true;
+      try {
+        await request(
+          "/web/access?" +
+            new URLSearchParams({
+              schoolId: choice.schoolId,
+              workspace: choice.workspace,
+              legacy: String(choice.legacy),
+            }),
+          {
+            signal: AbortSignal.any([
+              controller.signal,
+              AbortSignal.timeout(15000),
+            ]),
+          },
+        );
+        if (denied) {
+          denied = false;
+          setRefresh((x) => x + 1);
+        }
+      } catch (e) {
+        if (controller.signal.aborted) return;
+        denied = true;
+        ++requestId.current;
+        setData(null);
+        setLoading(false);
+        setError(errorMessage(e));
+        if (e instanceof ApiError && e.status === 401) {
+          setSession({ authenticated: false });
+          setChoice(null);
+          history.replaceState(null, "", location.pathname);
+        }
+      } finally {
+        checking = false;
+      }
+    };
+    const interval = window.setInterval(() => void check(), 30000);
+    const focus = () => {
+      if (document.visibilityState === "visible") void check();
+    };
+    window.addEventListener("focus", focus);
+    document.addEventListener("visibilitychange", focus);
+    return () => {
+      controller.abort();
+      clearInterval(interval);
+      window.removeEventListener("focus", focus);
+      document.removeEventListener("visibilitychange", focus);
+    };
+  }, [choice, session?.authenticated]);
   const authChannel = useRef<BroadcastChannel | null>(null);
   async function loadSession() {
     const result = await request<Session>("/web/session");
@@ -119,8 +217,10 @@ export default function App() {
     if (result.authenticated) {
       const hash = decodeURIComponent(location.hash.slice(1));
       setChoice(
+        // Each person has a single dashboard, so it opens straight away.
         result.choices?.find((c) => choiceKey(c) === hash) ??
-          (result.choices?.length === 1 ? result.choices[0] : null),
+          result.choices?.[0] ??
+          null,
       );
     } else {
       setChoice(null);
@@ -251,13 +351,8 @@ export default function App() {
   }
   function select(c: Choice) {
     setSetupDestination(null);
-    setJourneySelection(null);
-    setQueueSelection(null);
-    setTeachingSelection(null);
-    setTeachingDestination(null);
     setChoice(c);
     setData(null);
-    setPage("Dashboard");
     setSearch("");
     setMenu(false);
     history.replaceState(null, "", `${location.pathname}#${choiceKey(c)}`);
@@ -346,15 +441,7 @@ export default function App() {
               </button>
             </form>
             <EntryAccess />
-            <p className="help-text">
-              Need an account or help signing in?
-              <br />
-              Contact your institution administrator.
-            </p>
           </div>
-          <p className="entry-footer">
-            Scholar · A connected institution starts here.
-          </p>
         </main>
       </div>
     );
@@ -366,42 +453,13 @@ export default function App() {
           <span className="eyebrow">
             WELCOME, {session.user?.name.split(" ")[0].toUpperCase()}
           </span>
-          <h1>Where would you like to work?</h1>
-          <p className="muted">Choose an authorized workspace to continue.</p>
+          <h1>No access yet</h1>
+          <p className="muted">
+            Your account is not set up for this institution yet. Contact your
+            administrator.
+          </p>
         </div>
         {alert}
-
-        <div className="choice-grid">
-          {session.choices?.map((c) => (
-            <button
-              className="choice-card"
-              key={choiceKey(c)}
-              onClick={() => select(c)}
-            >
-              <span className="choice-icon">
-                <Icon
-                  name={
-                    c.workspace === "admin"
-                      ? "grid"
-                      : c.workspace === "tutor"
-                        ? "book"
-                        : "users"
-                  }
-                  size={26}
-                />
-              </span>
-              <strong>{pretty(c.workspace)} workspace</strong>
-              <span>{c.institution}</span>
-              <small>
-                {pretty(c.role === "owner" ? "super_admin" : c.role)}
-              </small>
-              <Icon name="arrow" />
-            </button>
-          ))}
-        </div>
-        {!session.choices?.length && (
-          <p>No workspace has been assigned yet. Contact your administrator.</p>
-        )}
         <button className="text-button" onClick={signOut} disabled={busy}>
           Sign out
         </button>
@@ -409,137 +467,130 @@ export default function App() {
     );
   const student = choice.workspace === "student",
     tutor = choice.workspace === "tutor",
-    directoryTitle = student ? "My profile" : tutor ? "My roster" : "Students",
-    classTitle = student ? "My classes" : tutor ? "My classes" : "Classes";
-  const pages: [string, [string, string][]][] = [
-    ["OVERVIEW", [["Dashboard", "grid"]]],
-    [
-      "RECORDS",
+    directoryTitle = "Students",
+    courseReader =
+      choice.workspace === "admin" &&
       [
+        "owner",
+        "super_admin",
+        "registrar",
+        "academic_admin",
+        "accountant",
+        "auditor",
+      ].includes(data?.context.role ?? choice.role);
+  // Tutors and students each have their own dashboard and sidebar.
+  const tutorPages: [string, [string, string][]][] = [
+    ["OVERVIEW", [["Dashboard", "grid"]]],
+    ["CLASSES", [["My cohorts", "users"], ["Class plans", "book"], ["Attendance", "check"]]],
+    ["ASSESSMENT", [["Quizzes", "book"], ["Grades", "shield"]]],
+    ["ACCOUNT", [["Settings", "shield"]]],
+  ];
+  const studentPages: [string, [string, string][]][] = [
+    ["OVERVIEW", [["Dashboard", "grid"]]],
+    ["LEARNING", [["My classes", "book"], ["Quizzes", "check"], ["Results", "shield"]]],
+    ["FINANCE", [["Fees", "grid"]]],
+    ["ACCOUNT", [["Settings", "shield"]]],
+  ];
+  const adminPages: [string, [string, string][]][] = [
+    [
+      "OVERVIEW",
+      [
+        ["Dashboard", "grid"],
+        ...(courseReader ? ([["Courses", "book"]] as [string, string][]) : []),
+      ],
+    ],
+    [
+      "STUDENTS",
+      [
+        ...(choice.workspace === "admin" &&
+        ["owner", "super_admin", "registrar"].includes(
+          data?.context.role ?? choice.role,
+        )
+          ? ([
+              ["Admissions", "users"],
+              ["Applications", "users"],
+            ] as [string, string][])
+          : []),
         [directoryTitle, "users"],
-        [classTitle, "book"],
+        ...(choice.workspace === "admin" &&
+        ["owner", "super_admin", "registrar", "academic_admin", "auditor"].includes(data?.context.role ?? choice.role)
+          ? ([["Alumni", "users"]] as [string, string][])
+          : []),
       ],
     ],
     ...(choice.workspace === "admin" &&
-    ["owner", "super_admin", "registrar", "accountant"].includes(
+    ["owner", "super_admin", "registrar", "academic_admin"].includes(
       data?.context.role ?? choice.role,
     )
-      ? ([
-          [
-            "STUDENT ONBOARDING",
-            [
-              ["Work queues", "grid"],
-              ["Student journey", "users"],
-            ],
-          ],
-        ] as [string, [string, string][]][])
+      ? ([["CLASSES", [["Cohorts", "grid"], ["Graduation", "check"]]]] as [string, [string, string][]][])
       : []),
     ...(choice.workspace === "admin" &&
     ["owner", "super_admin"].includes(data?.context.role ?? choice.role)
       ? ([
-          ["INSTITUTION SETUP", [["Institution setup", "shield"]]],
-          ["PEOPLE & ACCESS", [["Employees", "users"]]],
-        ] as [string, [string, string][]][])
-      : []),
-    ...(choice.workspace === "admin" &&
-    ["owner", "super_admin", "registrar"].includes(
-      data?.context.role ?? choice.role,
-    )
-      ? ([
-          [
-            "ACADEMIC OPERATIONS",
-            [
-              ...(["owner", "super_admin"].includes(
-                data?.context.role ?? choice.role,
-              )
-                ? [["Academic configuration", "book"]]
-                : []),
-              ["Admissions", "users"],
-              ["Student registration", "book"],
-            ],
-          ],
+          ["EMPLOYEE & STAFF", [["Employees", "users"], ["Departments", "grid"], ["Roles & permissions", "shield"]]],
         ] as [string, [string, string][]][])
       : []),
     ...(choice.workspace === "admin" &&
     ["owner", "super_admin", "accountant", "auditor"].includes(
       data?.context.role ?? choice.role,
     )
-      ? ([["FINANCE", [["Finance", "book"]]]] as [string, [string, string][]][])
-      : []),
-    ...((choice.workspace === "admin" &&
-      ["owner", "super_admin", "academic_admin"].includes(
-        data?.context.role ?? choice.role,
-      )) ||
-    ["tutor", "student"].includes(choice.workspace)
-      ? ([
-          [
-            "TEACHING & LEARNING",
-            [
-              ...(student
-                ? ([["My studies & fees", "book"]] as [string, string][])
-                : []),
-              ...(!student
-                ? ([["Teaching operations", "grid"]] as [string, string][])
-                : []),
-              [
-                choice.workspace === "student" ? "My learning" : "Teaching",
-                "book",
-              ],
-            ],
-          ],
-        ] as [string, [string, string][]][])
+      ? ([["FINANCE", [["Fees", "book"], ["Transactions", "grid"], ["Finance", "book"]]]] as [string, [string, string][]][])
       : []),
     ...(choice.workspace === "admin" &&
     ["owner", "super_admin", "auditor"].includes(
       data?.context.role ?? choice.role,
     )
-      ? ([["INSTITUTION OVERSIGHT", [["Reports & audit", "shield"]]]] as [
-          string,
-          [string, string][],
-        ][])
-      : []),
-    ...(choice.workspace === "admin" &&
-    [
-      "owner",
-      "super_admin",
-      "registrar",
-      "academic_admin",
-      "accountant",
-      "auditor",
-    ].includes(data?.context.role ?? choice.role)
-      ? ([["REPORTING", [["Reports & reconciliation", "grid"]]]] as [
-          string,
-          [string, string][],
-        ][])
-      : []),
-    ...(choice.workspace === "admin" &&
-    ["owner", "super_admin", "registrar", "academic_admin", "auditor"].includes(
-      data?.context.role ?? choice.role,
-    )
-      ? ([
-          [
-            "ACADEMIC REVIEW",
-            [
-              ["Semester progression", "book"],
-              ["Academic records", "book"],
-              ["Grading policies", "book"],
-              ["Completion review", "book"],
-            ],
-          ],
-        ] as [string, [string, string][]][])
-      : []),
-    ...(student
-      ? ([["ACADEMIC RECORD", [["My academic record", "book"]]]] as [
+      ? ([["INSTITUTION OVERSIGHT", [["Reports", "grid"], ["Audit trail", "shield"]]]] as [
           string,
           [string, string][],
         ][])
       : []),
     ...(choice.workspace === "admin" &&
     ["owner", "super_admin"].includes(data?.context.role ?? choice.role)
-      ? [["SYSTEM", [["Appearance", "grid"]]] as [string, [string, string][]]]
+      ? [
+          [
+            "SYSTEM",
+            [
+              ["Institution", "shield"],
+              ["Admissions & email", "book"],
+              ["Payment methods", "grid"],
+              ["Appearance", "grid"],
+            ],
+          ] as [string, [string, string][]],
+        ]
       : []),
-    ["ACCOUNT", [["Account & access", "shield"]]],
+    ["ACCOUNT", [["Settings", "shield"]]],
   ];
+  const allPages = tutor ? tutorPages : student ? studentPages : adminPages;
+  // The person's role decides which tabs show. Tabs only hide pages; the server still decides access.
+  const allowedTabs = data?.context.tabs ? savedTabs(data.context.tabs) : null;
+  const pages = allPages
+    .map(
+      ([group, links]) =>
+        [
+          group,
+          links.filter(
+            ([name]) =>
+              !allowedTabs ||
+              ALWAYS_VISIBLE.includes(name) ||
+              allowedTabs.includes(name),
+          ),
+        ] as [string, [string, string][]],
+    )
+    .filter(([, links]) => links.length);
+  const requestedPage =
+    navigation.key === tabStorageKey
+      ? navigation.page
+      : rememberedTab(tabStorageKey);
+  // Administrators get the full student directory; scoped roles keep their own records view.
+  const directoryAdmin =
+    choice.workspace === "admin" &&
+    ["owner", "super_admin"].includes(data?.context.role ?? choice.role);
+  const page = pages.some(([, links]) =>
+    links.some(([name]) => name === requestedPage),
+  )
+    ? requestedPage!
+    : "Dashboard";
   const names =
     data?.students.filter((s) =>
       `${s.firstName} ${s.lastName} ${s.admissionNumber}`
@@ -572,7 +623,6 @@ export default function App() {
                     title={name}
                     onClick={() => {
                       setSetupDestination(null);
-                      setTeachingDestination(null);
                       setPage(name);
                       setMenu(false);
                       setSearch("");
@@ -589,7 +639,7 @@ export default function App() {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="avatar">{session.user?.name[0]}</div>
+          {data ? <ProfileAvatar key={choiceKey(choice)} choice={choice} name={session.user?.name ?? "?"} /> : <div className="avatar">{session.user?.name[0]}</div>}
           <div>
             <strong>{session.user?.name}</strong>
             <small>
@@ -646,7 +696,7 @@ export default function App() {
       </div>
       <div className="app-body">
         <header className="topbar">
-          <div className="breadcrumb">
+          <div className="topbar-context">
             <button
               className="menu-toggle"
               aria-label="Toggle navigation"
@@ -656,11 +706,26 @@ export default function App() {
             >
               <Icon name="menu" />
             </button>
-            <span>Workspace</span>
-            <span>/</span>
-            <strong>{page}</strong>
+            <div className="topbar-title">
+              <span className="eyebrow">
+                {pretty(choice.workspace).toUpperCase()} WORKSPACE
+              </span>
+              <h1>{page}</h1>
+            </div>
           </div>
           <div className="topbar-actions">
+            {data && !choice.legacy && (
+              <NotificationBell
+                key={choiceKey(choice)}
+                choice={choice}
+                csrf={session.csrfToken!}
+                pages={pages.flatMap(([, links]) => links.map(([name]) => name))}
+                onNavigate={(p) => {
+                  setPage(p);
+                  setMenu(false);
+                }}
+              />
+            )}
             <span className="online-indicator">
               <span />
               {loading
@@ -669,100 +734,10 @@ export default function App() {
                   ? "Connected"
                   : "Connection required"}
             </span>
-            <button
-              className="switch-button"
-              onClick={() => {
-                ++requestId.current;
-                setChoice(null);
-                setData(null);
-                history.replaceState(null, "", location.pathname);
-              }}
-            >
-              Switch workspace
-            </button>
           </div>
         </header>
         <main id="main" tabIndex={-1}>
-          {page !== "Dashboard" && (
-            <div className="page-heading">
-              <div>
-                <span className="eyebrow">
-                  {pretty(choice.workspace).toUpperCase()} WORKSPACE
-                </span>
-                <h1>{page}</h1>
-                <p className="muted">
-                  {page === "Appearance"
-                    ? "Configure your school's colors and fonts."
-                    : page === "Overview"
-                      ? "Here’s your institution at a glance."
-                      : page === directoryTitle
-                        ? "Current records from your authorized workspace."
-                        : page === classTitle
-                          ? "Your current academic class records."
-                          : ["Academic records", "My academic record"].includes(
-                                page,
-                              )
-                            ? "Published study history and institution-issued transcripts."
-                            : page === "Completion review"
-                              ? "Review curriculum policy assignments and Registrar completion decisions."
-                              : page === "Grading policies"
-                                ? "Configure institution grading scales and completion requirements."
-                                : page === "Semester progression"
-                                  ? "Review published semester results and record Registrar progression decisions."
-                                  : page === "Reports & reconciliation"
-                                    ? "Review enrollment, unpaid fees, unallocated receipts and finance exceptions."
-                                    : page === "My studies & fees"
-                                      ? "Your personal learning and read-only fee account."
-                                      : page === "Teaching operations"
-                                        ? "Plan your teaching day, attendance and assessment follow-up."
-                                        : page === "Work queues"
-                                          ? "Review admissions, registrations and finance tasks for your role."
-                                          : page === "Student journey"
-                                            ? "Follow admission, registration and the initial student bill."
-                                            : page === "Institution setup"
-                                              ? "Prepare academic records, staff access and your first intake."
-                                              : page ===
-                                                  "Academic configuration"
-                                                ? "Configure programs, curricula, semesters and delivery."
-                                                : page === "Admissions"
-                                                  ? "Review applications and confirm admission to your institution."
-                                                  : page ===
-                                                      "Student registration"
-                                                    ? "Manage student profiles, program history and course enrollment."
-                                                    : [
-                                                          "Teaching",
-                                                          "My learning",
-                                                        ].includes(page)
-                                                      ? "Course offerings, timetables, attendance and published results."
-                                                      : page === "Finance"
-                                                        ? "Manage charges, recorded payments, allocations and statements."
-                                                        : page ===
-                                                            "Reports & audit"
-                                                          ? "Review institution totals and audited activity."
-                                                          : page === "Employees"
-                                                            ? "Manage your institution's employees and account access."
-                                                            : "Your sign-in and workspace access."}
-                </p>
-              </div>
-              <button
-                className="secondary"
-                onClick={() => setRefresh((x) => x + 1)}
-                disabled={loading || busy}
-              >
-                <Icon name="refresh" size={17} />
-                {loading ? "Refreshing…" : "Refresh"}
-              </button>
-            </div>
-          )}
           {alert}
-          {choice.institutionOwner && (page !== "Dashboard" || !data) && (
-            <LicenceAccess
-              key={choice.schoolId}
-              schoolId={choice.schoolId}
-              csrf={session.csrfToken!}
-              onRedeemed={() => setRefresh((x) => x + 1)}
-            />
-          )}
           {loading ? (
             <section className="panel loading-panel" role="status">
               <span className="spinner" /> Loading current records…
@@ -777,31 +752,104 @@ export default function App() {
             </section>
           ) : (
             <>
-              {(page === directoryTitle || page === classTitle) && (
+              {page === "Dashboard" && !tutor && !student && (
+                <Dashboard
+                  key={choiceKey(choice) + ":" + refresh}
+                  choice={choice}
+                  institution={choice.institution}
+                  onNavigate={setPage}
+                  onAccessDenied={() => setRefresh((x) => x + 1)}
+                />
+              )}
+              {tutor && (
+                <TutorPage
+                  key={choiceKey(choice) + page + ":" + refresh}
+                  page={page}
+                  choice={choice}
+                  csrf={session.csrfToken!}
+                  onNavigate={setPage}
+                  onAccessDenied={() => setRefresh((x) => x + 1)}
+                />
+              )}
+              {student && (
+                <StudentPage
+                  key={choiceKey(choice) + page + ":" + refresh}
+                  page={page}
+                  choice={choice}
+                  csrf={session.csrfToken!}
+                  onNavigate={setPage}
+                  onAccessDenied={() => setRefresh((x) => x + 1)}
+                />
+              )}
+              {page === "Settings" && (
+                <Settings
+                  key={choiceKey(choice)}
+                  choice={choice}
+                  csrf={session.csrfToken!}
+                  onSignOut={signOut}
+                  onAccessDenied={() => setRefresh((x) => x + 1)}
+                />
+              )}
+              {page === "Students" && directoryAdmin && (
+                <StudentsDirectory
+                  key={choiceKey(choice) + ":" + refresh}
+                  choice={choice}
+                  csrf={session.csrfToken!}
+                  onAccessDenied={() => setRefresh((x) => x + 1)}
+                />
+              )}
+              {page === directoryTitle && !directoryAdmin && !tutor && !student && (
                 <Records
                   key={choiceKey(choice) + page}
                   choice={choice}
-                  type={page === directoryTitle ? "student" : "class"}
+                  type="student"
                   refresh={refresh}
                 />
               )}
-              {((page === "Academic records" &&
-                choice.workspace === "admin" &&
-                [
-                  "owner",
-                  "super_admin",
-                  "registrar",
-                  "academic_admin",
-                  "auditor",
-                ].includes(data?.context.role ?? choice.role)) ||
-                (page === "My academic record" && student)) && (
-                <AcademicRecords
+              {page === "Courses" && courseReader && (
+                <Courses
                   key={choiceKey(choice)}
                   choice={choice}
                   csrf={session.csrfToken!}
                   onAccessDenied={() => setRefresh((x) => x + 1)}
                 />
               )}
+              {page === "Institution" &&
+                choice.workspace === "admin" &&
+                ["owner", "super_admin"].includes(
+                  data?.context.role ?? choice.role,
+                ) && (
+                  <Institution
+                    key={choiceKey(choice)}
+                    choice={choice}
+                    csrf={session.csrfToken!}
+                    onAccessDenied={() => setRefresh((x) => x + 1)}
+                  />
+                )}
+              {page === "Admissions & email" &&
+                choice.workspace === "admin" &&
+                ["owner", "super_admin"].includes(
+                  data?.context.role ?? choice.role,
+                ) && (
+                  <AdmissionSettings
+                    key={choiceKey(choice)}
+                    choice={choice}
+                    csrf={session.csrfToken!}
+                    onAccessDenied={() => setRefresh((x) => x + 1)}
+                  />
+                )}
+              {page === "Payment methods" &&
+                choice.workspace === "admin" &&
+                ["owner", "super_admin"].includes(
+                  data?.context.role ?? choice.role,
+                ) && (
+                  <PaymentMethods
+                    key={choiceKey(choice)}
+                    choice={choice}
+                    csrf={session.csrfToken!}
+                    onAccessDenied={() => setRefresh((x) => x + 1)}
+                  />
+                )}
               {page === "Appearance" &&
                 choice.workspace === "admin" &&
                 ["owner", "super_admin"].includes(
@@ -816,235 +864,95 @@ export default function App() {
                     onAccessDenied={() => setRefresh((x) => x + 1)}
                   />
                 )}
-              {page === "Completion review" &&
-                choice.workspace === "admin" &&
-                [
-                  "owner",
-                  "super_admin",
-                  "registrar",
-                  "academic_admin",
-                  "auditor",
-                ].includes(data?.context.role ?? choice.role) && (
-                  <CompletionReview
-                    key={choiceKey(choice)}
+              {page === "Applications" &&
+                data.context.actions.includes("admissions.manage") && (
+                  <Applications
+                    key={choiceKey(choice) + ":" + refresh}
                     choice={choice}
                     csrf={session.csrfToken!}
                     onAccessDenied={() => setRefresh((x) => x + 1)}
-                  />
-                )}
-              {page === "Grading policies" &&
-                choice.workspace === "admin" &&
-                [
-                  "owner",
-                  "super_admin",
-                  "registrar",
-                  "academic_admin",
-                  "auditor",
-                ].includes(data?.context.role ?? choice.role) && (
-                  <GradingPolicies
-                    key={choiceKey(choice)}
-                    choice={choice}
-                    csrf={session.csrfToken!}
-                    onAccessDenied={() => setRefresh((x) => x + 1)}
-                  />
-                )}
-              {page === "Semester progression" &&
-                choice.workspace === "admin" &&
-                [
-                  "owner",
-                  "super_admin",
-                  "registrar",
-                  "academic_admin",
-                  "auditor",
-                ].includes(data?.context.role ?? choice.role) && (
-                  <Progression
-                    choice={choice}
-                    csrf={session.csrfToken!}
-                    onAccessDenied={() => setRefresh((x) => x + 1)}
-                  />
-                )}
-              {page === "Reports & reconciliation" &&
-                choice.workspace === "admin" &&
-                [
-                  "owner",
-                  "super_admin",
-                  "registrar",
-                  "academic_admin",
-                  "accountant",
-                  "auditor",
-                ].includes(data?.context.role ?? choice.role) && (
-                  <InstitutionReports
-                    choice={choice}
-                    onAccessDenied={() => setRefresh((x) => x + 1)}
-                  />
-                )}
-              {page === "My studies & fees" && student && (
-                <StudentPortal
-                  choice={choice}
-                  onLearning={() => setPage("My learning")}
-                  onAccessDenied={() => setRefresh((x) => x + 1)}
-                />
-              )}
-              {page === "Teaching operations" &&
-                (choice.workspace === "tutor" ||
-                  (choice.workspace === "admin" &&
-                    ["owner", "super_admin", "academic_admin"].includes(
-                      data.context.role,
-                    ))) && (
-                  <TeachingOperations
-                    key={choiceKey(choice)}
-                    choice={choice}
-                    initial={teachingSelection}
-                    onSelect={setTeachingSelection}
-                    onAccessDenied={() => setRefresh((x) => x + 1)}
-                    onOpen={(id, day) => {
-                      setTeachingDestination({ id, day });
-                      setPage("Teaching");
-                      setMenu(false);
-                      setSearch("");
-                    }}
-                  />
-                )}
-              {page === "Teaching operations" &&
-                !(
-                  choice.workspace === "tutor" ||
-                  (choice.workspace === "admin" &&
-                    ["owner", "super_admin", "academic_admin"].includes(
-                      data.context.role,
-                    ))
-                ) && (
-                  <section className="panel">
-                    <h2>Access unavailable</h2>
-                    <p>
-                      Your current workspace does not permit teaching
-                      operations.
-                    </p>
-                  </section>
-                )}
-              {page === "Work queues" &&
-                choice.workspace === "admin" &&
-                ["owner", "super_admin", "registrar", "accountant"].includes(
-                  data.context.role,
-                ) && (
-                  <WorkQueues
-                    key={choiceKey(choice)}
-                    choice={{ ...choice, role: data.context.role }}
-                    initial={queueSelection}
-                    onSelect={setQueueSelection}
-                    onAccessDenied={() => setRefresh((x) => x + 1)}
-                    onJourney={(selection) => {
-                      setJourneySelection(selection);
-                      setSetupDestination(null);
-                      setPage("Student journey");
-                      setMenu(false);
-                      setSearch("");
-                    }}
-                    onOpen={(destination) => {
-                      setSetupDestination(destination);
-                      setPage(destination.page);
-                      setMenu(false);
-                      setSearch("");
-                    }}
-                  />
-                )}
-              {page === "Student journey" &&
-                choice.workspace === "admin" &&
-                ["owner", "super_admin", "registrar", "accountant"].includes(
-                  data.context.role,
-                ) && (
-                  <StudentJourney
-                    key={choiceKey(choice)}
-                    choice={{ ...choice, role: data.context.role }}
-                    initial={journeySelection}
-                    onSelect={setJourneySelection}
-                    onAccessDenied={() => setRefresh((x) => x + 1)}
-                    onOpen={(destination) => {
-                      setSetupDestination(destination);
-                      setPage(destination.page);
-                      setMenu(false);
-                      setSearch("");
-                    }}
-                  />
-                )}
-              {page === "Institution setup" &&
-                data.context.actions.includes("academics.update") && (
-                  <InstitutionSetup
-                    key={choiceKey(choice)}
-                    choice={choice}
-                    onAccessDenied={() => setRefresh((x) => x + 1)}
-                    onOpen={(destination) => {
-                      setSetupDestination(destination);
-                      setPage(destination.page);
-                      setMenu(false);
-                      setSearch("");
-                    }}
-                  />
-                )}
-              {page === "Institution setup" &&
-                !data.context.actions.includes("academics.update") && (
-                  <section className="panel">
-                    <h2>Access unavailable</h2>
-                    <p>Institution setup requires a Super Admin workspace.</p>
-                  </section>
-                )}
-              {page === "Academic configuration" &&
-                data.context.actions.includes("academics.update") && (
-                  <Academics
-                    key={
-                      choiceKey(choice) +
-                      ":" +
-                      (setupDestination?.kind ?? "default")
+                    onOpenSettings={
+                      choice.workspace === "admin" &&
+                      ["owner", "super_admin"].includes(
+                        data?.context.role ?? choice.role,
+                      )
+                        ? () => setPage("Admissions & email")
+                        : undefined
                     }
-                    initialKind={setupDestination?.kind}
-                    choice={choice}
-                    csrf={session.csrfToken!}
-                    onAccessDenied={() => setRefresh((x) => x + 1)}
                   />
                 )}
               {page === "Admissions" &&
                 data.context.actions.includes("admissions.manage") && (
-                  <Admissions
+                  <StudentAdmission
                     key={choiceKey(choice)}
-                    initialApplicationId={setupDestination?.applicationId}
-                    initialPolicyIntake={
-                      setupDestination?.policy
-                        ? setupDestination.intakeId
+                    choice={choice}
+                    csrf={session.csrfToken!}
+                    onAccessDenied={() => setRefresh((x) => x + 1)}
+                    onOpenCourses={
+                      courseReader ? () => setPage("Courses") : undefined
+                    }
+                    onOpenInstitution={
+                      ["owner", "super_admin"].includes(
+                        data?.context.role ?? choice.role,
+                      )
+                        ? () => setPage("Institution")
                         : undefined
                     }
-                    choice={choice}
-                    csrf={session.csrfToken!}
-                    onAccessDenied={() => setRefresh((x) => x + 1)}
                   />
-                )}
-              {page === "Student registration" &&
-                data.context.actions.includes("registration.manage") && (
-                  <Students
-                    key={choiceKey(choice)}
-                    initialStudentId={setupDestination?.studentId}
-                    choice={choice}
-                    csrf={session.csrfToken!}
-                    onAccessDenied={() => setRefresh((x) => x + 1)}
-                  />
-                )}
-              {page === "Student registration" &&
-                !data.context.actions.includes("registration.manage") && (
-                  <section className="panel">
-                    <h2>Access unavailable</h2>
-                    <p>
-                      Your current role does not permit student registration.
-                    </p>
-                  </section>
                 )}
               {page === "Employees" &&
                 data.context.actions.includes("access.manage") && (
-                  <People
+                  <Employees
                     key={choiceKey(choice)}
                     choice={choice}
                     csrf={session.csrfToken!}
                     onAccessDenied={() => setRefresh((x) => x + 1)}
                   />
                 )}
-              {page === "Employees" &&
+              {page === "Departments" &&
+                data.context.actions.includes("access.manage") && (
+                  <Departments
+                    key={choiceKey(choice)}
+                    choice={choice}
+                    csrf={session.csrfToken!}
+                    onAccessDenied={() => setRefresh((x) => x + 1)}
+                  />
+                )}
+              {page === "Cohorts" && choice.workspace === "admin" && (
+                <Cohorts
+                  key={choiceKey(choice)}
+                  choice={choice}
+                  csrf={session.csrfToken!}
+                  onAccessDenied={() => setRefresh((x) => x + 1)}
+                />
+              )}
+              {page === "Graduation" && choice.workspace === "admin" && (
+                <Graduation
+                  key={choiceKey(choice)}
+                  choice={choice}
+                  csrf={session.csrfToken!}
+                  onAccessDenied={() => setRefresh((x) => x + 1)}
+                  onAlumni={() => setPage("Alumni")}
+                />
+              )}
+              {page === "Alumni" && choice.workspace === "admin" && (
+                <Alumni
+                  key={choiceKey(choice)}
+                  choice={choice}
+                  csrf={session.csrfToken!}
+                  onAccessDenied={() => setRefresh((x) => x + 1)}
+                />
+              )}
+              {page === "Roles & permissions" &&
+                data.context.actions.includes("access.manage") && (
+                  <RolesPermissions
+                    key={choiceKey(choice)}
+                    choice={choice}
+                    csrf={session.csrfToken!}
+                    onAccessDenied={() => setRefresh((x) => x + 1)}
+                  />
+                )}
+              {(page === "Employees" || page === "Departments" || page === "Roles & permissions") &&
                 !data.context.actions.includes("access.manage") && (
                   <section className="panel">
                     <h2>Access unavailable</h2>
@@ -1053,14 +961,8 @@ export default function App() {
                     </p>
                   </section>
                 )}
-              {(((page === "Student journey" || page === "Work queues") &&
-                !["owner", "super_admin", "registrar", "accountant"].includes(
-                  data.context.role,
-                )) ||
-                (page === "Academic configuration" &&
-                  !data.context.actions.includes("academics.update")) ||
-                (page === "Admissions" &&
-                  !data.context.actions.includes("admissions.manage"))) && (
+              {page === "Admissions" &&
+                !data.context.actions.includes("admissions.manage") && (
                 <section className="panel">
                   <h2>Access unavailable</h2>
                   <p>
@@ -1081,32 +983,42 @@ export default function App() {
                     onAccessDenied={() => setRefresh((x) => x + 1)}
                   />
                 )}
-              {page === "Finance" &&
+              {page === "Fees" &&
+                !student &&
+                data.context.actions.includes("finance.read") && (
+                  <Fees
+                    key={choiceKey(choice)}
+                    choice={choice}
+                    csrf={session.csrfToken!}
+                    onAccessDenied={() => setRefresh((x) => x + 1)}
+                  />
+                )}
+              {page === "Transactions" &&
+                data.context.actions.includes("finance.read") && (
+                  <Transactions
+                    key={choiceKey(choice)}
+                    choice={choice}
+                    csrf={session.csrfToken!}
+                    onAccessDenied={() => setRefresh((x) => x + 1)}
+                  />
+                )}
+              {["Fees", "Finance", "Transactions"].includes(page) &&
+                !student &&
                 !data.context.actions.includes("finance.read") && (
                   <section className="panel">
                     <h2>Access unavailable</h2>
                     <p>Your current role does not permit financial access.</p>
                   </section>
                 )}
-              {["Teaching", "My learning"].includes(page) &&
-                data.context.actions.includes("teaching.read") && (
-                  <Teaching
+              {page === "Reports" &&
+                data.context.actions.includes("operations.read") && (
+                  <Reports
                     key={choiceKey(choice)}
-                    initialOfferingId={teachingDestination?.id}
-                    initialDay={teachingDestination?.day}
                     choice={choice}
-                    csrf={session.csrfToken!}
                     onAccessDenied={() => setRefresh((x) => x + 1)}
                   />
                 )}
-              {["Teaching", "My learning"].includes(page) &&
-                !data.context.actions.includes("teaching.read") && (
-                  <section className="panel">
-                    <h2>Access unavailable</h2>
-                    <p>Your current role does not permit this workflow.</p>
-                  </section>
-                )}
-              {page === "Reports & audit" &&
+              {page === "Audit trail" &&
                 data.context.actions.includes("operations.read") && (
                   <Operations
                     key={choiceKey(choice)}
@@ -1114,7 +1026,7 @@ export default function App() {
                     onAccessDenied={() => setRefresh((x) => x + 1)}
                   />
                 )}
-              {page === "Reports & audit" &&
+              {["Reports", "Audit trail"].includes(page) &&
                 !data.context.actions.includes("operations.read") && (
                   <section className="panel">
                     <h2>Access unavailable</h2>
@@ -1124,42 +1036,6 @@ export default function App() {
                     </p>
                   </section>
                 )}
-              {page === "Account & access" && (
-                <section className="panel account-panel">
-                  <div className="account-avatar">{session.user?.name[0]}</div>
-                  <h2>{session.user?.name}</h2>
-                  <p className="muted">{session.user?.email}</p>
-                  <dl>
-                    <div>
-                      <dt>Institution</dt>
-                      <dd>{choice.institution}</dd>
-                    </div>
-                    <div>
-                      <dt>Workspace</dt>
-                      <dd>{pretty(choice.workspace)}</dd>
-                    </div>
-                    <div>
-                      <dt>Role</dt>
-                      <dd>
-                        {pretty(
-                          choice.role === "owner" ? "super_admin" : choice.role,
-                        )}
-                      </dd>
-                    </div>
-                  </dl>
-                  <p>
-                    Need to change your role or account details? Contact your
-                    institution administrator.
-                  </p>
-                  <button
-                    className="secondary"
-                    onClick={signOut}
-                    disabled={busy}
-                  >
-                    <Icon name="logout" size={17} /> Sign out
-                  </button>
-                </section>
-              )}
             </>
           )}
           <footer>
@@ -1169,4 +1045,33 @@ export default function App() {
       </div>
     </div>
   );
+}
+
+type WorkspacePage = {
+  page: string;
+  choice: Choice;
+  csrf: string;
+  onNavigate: (page: string) => void;
+  onAccessDenied: () => void;
+};
+// The tutor dashboard's pages, all scoped to the cohorts the tutor teaches.
+function TutorPage({ page, choice, csrf, onNavigate, onAccessDenied }: WorkspacePage) {
+  const shared = { choice, onAccessDenied };
+  if (page === "Dashboard") return <TutorDashboard {...shared} onNavigate={onNavigate} />;
+  if (page === "My cohorts") return <TutorCohorts {...shared} onNavigate={onNavigate} />;
+  if (page === "Class plans") return <ClassPlans {...shared} csrf={csrf} />;
+  if (page === "Attendance") return <Attendance {...shared} csrf={csrf} />;
+  if (page === "Quizzes") return <Quizzes {...shared} csrf={csrf} />;
+  if (page === "Grades") return <Grades {...shared} csrf={csrf} />;
+  return null;
+}
+// The student dashboard's pages, showing only the student's own records.
+function StudentPage({ page, choice, csrf, onNavigate, onAccessDenied }: WorkspacePage) {
+  const shared = { choice, onAccessDenied };
+  if (page === "Dashboard") return <StudentDashboard {...shared} onNavigate={onNavigate} />;
+  if (page === "My classes") return <StudentClasses {...shared} />;
+  if (page === "Quizzes") return <StudentQuizzes {...shared} csrf={csrf} />;
+  if (page === "Results") return <StudentResults {...shared} />;
+  if (page === "Fees") return <StudentFees {...shared} />;
+  return null;
 }

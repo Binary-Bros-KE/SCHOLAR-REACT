@@ -33,13 +33,11 @@ export type PeopleAction =
   | "employee.status"
   | "employee.rehire"
   | "account.link"
-  | "account.invite"
   | "account.status"
   | "assignment.set"
   | "assignment.remove"
   | "device.revoke"
-  | "session.revoke"
-  | "invitation.revoke";
+  | "session.revoke";
 export interface PeopleCommand {
   operationId: string;
   action: PeopleAction;
