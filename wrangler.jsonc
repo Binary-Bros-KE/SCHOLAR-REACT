@@ -7,12 +7,15 @@
     "directory": "./dist",
     "not_found_handling": "single-page-application"
   },
-  // On tanzhotelms.com the app has app. only. Do NOT add a "*.tanzhotelms.com/*" route here: the
-  // hotel system serves its own tenants on proxied subdomains of the same domain (cafe., club7.,
-  // dashboard.), and a catch-all Worker route takes them over. On a domain of its own the app can
-  // add that route so each school gets <school>.<domain>.
+  // On tanzhotelms.com each school is listed by name. Do NOT add a "*.tanzhotelms.com/*" route
+  // here: the hotel system serves its own tenants on proxied subdomains of the same domain (cafe.,
+  // club7., dashboard.), and a catch-all Worker route takes them over. A new school's slug must be
+  // added below before its address works. On a domain of its own the app can use the catch-all.
   // api.<domain> stays a DNS-only record (grey cloud) so it goes straight to the VPS.
   "routes": [
-    { "pattern": "app.tanzhotelms.com", "custom_domain": true }
+    { "pattern": "app.tanzhotelms.com", "custom_domain": true },
+    { "pattern": "arobisca.tanzhotelms.com", "custom_domain": true },
+    { "pattern": "zoezi.tanzhotelms.com", "custom_domain": true },
+    { "pattern": "goldchild.tanzhotelms.com", "custom_domain": true }
   ]
 }
