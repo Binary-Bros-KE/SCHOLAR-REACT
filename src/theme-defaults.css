@@ -37,6 +37,11 @@
   --color-info-text: #175cd3;
   --color-info-soft: #ecf2fb;
   --color-logo-tile: #ffffff;
+  --color-paper: #f8efdd;
+  --color-paper-text: #111827;
+  --color-paper-muted: #696a6c;
+  --color-paper-line: #d8d8d0;
+  --color-paper-rule: #a9a69f;
   --color-shadow: #000c1922;
   --color-overlay: #000c1966;
   --font-body: "Poppins", "Segoe UI", sans-serif;

@@ -430,49 +430,121 @@ svg {
   align-items: center;
   padding: 60px 40px 28px;
   position: relative;
+  /* Keeps the stacked sheets behind the page but above the panel. */
+  isolation: isolate;
 }
+/* Sign-in form as a notebook page: cream paper, ruled lines, a margin line and punched holes,
+   with two sheets peeking out behind. The ruled lines are hard-edged stripes, not fades. */
 .signin-box {
+  position: relative;
   width: 100%;
-  max-width: 355px;
+  max-width: 430px;
   margin: auto 0;
+  padding: 46px 40px 34px 70px;
+  color: var(--color-paper-text);
+  background-color: var(--color-paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 31px,
+    var(--color-paper-line) 31px 32px
+  );
+  background-position: 0 18px;
+  border-radius: 3px 10px 10px 3px;
+  box-shadow:
+    0 1px 2px var(--color-shadow),
+    0 18px 40px var(--color-shadow);
 }
-.signin-box h2 {
-  font-size: 34px;
-  letter-spacing: -1.1px;
-  margin-bottom: 12px;
-}
-.signin-box h2:after {
+.signin-box:before,
+.signin-box:after {
   content: "";
-  display: block;
-  width: 44px;
-  height: 5px;
-  margin-top: 14px;
-  border-radius: 3px;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-paper);
+  border-radius: inherit;
+  box-shadow: 0 2px 6px var(--color-shadow);
+}
+.signin-box:before {
+  transform: rotate(-2.6deg) translate(-8px, 8px);
+}
+.signin-box:after {
+  transform: rotate(1.6deg) translate(6px, 4px);
+}
+.paper-margin {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50px;
+  width: 2px;
   background: var(--color-accent);
 }
+.paper-holes {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+}
+.paper-holes span {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  border: 1px solid var(--color-paper-rule);
+  box-shadow: inset 0 2px 4px var(--color-shadow);
+}
+.signin-box h2 {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  line-height: 1.15;
+  margin-bottom: 10px;
+}
 .signin-box > .muted {
-  margin-bottom: 34px;
+  color: var(--color-paper-muted);
+  margin-bottom: 30px;
 }
 .signin-box form {
   display: flex;
   flex-direction: column;
 }
 .signin-box label {
-  font-size: 12px;
-  font-weight: 600;
-  margin-bottom: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--color-paper-muted);
+  margin-bottom: 4px;
 }
-.signin-box input {
-  height: 49px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  padding: 0 14px;
-  margin-bottom: 23px;
-  color: var(--ink);
-  background: var(--color-surface);
+/* Fields are lines to write on. */
+.signin-box form input {
+  height: 44px;
+  border: 0;
+  border-bottom: 2px solid var(--color-paper-rule);
+  border-radius: 0;
+  padding: 0 2px;
+  margin-bottom: 24px;
+  font-size: 15px;
+  color: var(--color-paper-text);
+  background: transparent;
+}
+.signin-box form input:focus,
+.signin-box form input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--color-primary);
+}
+.signin-box form input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 40px var(--color-paper) inset;
+  -webkit-text-fill-color: var(--color-paper-text);
 }
 .signin-box input::placeholder {
-  color: var(--color-secondary);
+  color: var(--color-paper-muted);
+}
+.signin-box .text-button {
+  color: var(--color-primary-text);
 }
 .primary,
 .secondary {
@@ -1391,15 +1463,19 @@ footer {
     /* Only the opened "Forgot password?" form can overflow, and then just this panel scrolls. */
     overflow-y: auto;
   }
+  .signin-box {
+    padding-top: clamp(26px, 5vh, 46px);
+    padding-bottom: clamp(20px, 4vh, 34px);
+  }
   .signin-box h2 {
-    font-size: clamp(26px, 5vh, 34px);
+    font-size: clamp(28px, 5.4vh, 36px);
   }
   .signin-box > .muted {
-    margin-bottom: clamp(14px, 4vh, 34px);
+    margin-bottom: clamp(14px, 3.6vh, 30px);
   }
-  .signin-box input {
-    height: clamp(40px, 6vh, 49px);
-    margin-bottom: clamp(12px, 2.6vh, 23px);
+  .signin-box form input {
+    height: clamp(36px, 5.6vh, 44px);
+    margin-bottom: clamp(14px, 2.6vh, 24px);
   }
 }
 @media (min-width: 1550px) {
@@ -1480,10 +1556,25 @@ footer {
     font-size: 26px;
   }
   .signin-box {
-    max-width: 390px;
+    max-width: 430px;
+    padding: 34px 22px 26px 54px;
+  }
+  .signin-box:before,
+  .signin-box:after {
+    display: none;
+  }
+  .paper-margin {
+    left: 40px;
+  }
+  .paper-holes {
+    left: 12px;
+  }
+  .paper-holes span {
+    width: 12px;
+    height: 12px;
   }
   .signin-box h2 {
-    font-size: 31px;
+    font-size: 30px;
   }
   .sidebar {
     transform: translateX(-100%);

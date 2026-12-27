@@ -408,6 +408,12 @@ export default function App() {
             <Brand />
           </div>
           <div className="signin-box">
+            <span className="paper-margin" aria-hidden="true" />
+            <span className="paper-holes" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
             <h2>{session?.tenant ? session.tenant.name : "Welcome back."}</h2>
             <p className="muted">
               Sign in with your institution account to continue.
