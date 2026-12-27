@@ -72,3 +72,5 @@ The promise resolves true only for the confirm button. Cancel, Escape, backdrop 
 With the local app/API running, npm run test:confirmations checks boolean outcomes, queue handling, focus, cancellation on unmount, themed/mobile layout and toast stacking. Its development-only harness is not imported into the production app.
 
 Sign-in page: on desktop the left half shows a cover photo with the message set on solid plates. Phones skip the photo so the form comes first. Super Admins can upload a school photo in System > Appearance; otherwise the shipped default at `public/sign-in/default.jpg` is used (landscape JPEG, about 2400 x 1500 px, under 500 KB). If neither loads, the panel falls back to solid school colours.
+
+Per-school address (like production): open `http://<school-slug>.localhost:5173`, e.g. `http://scholar-dev.localhost:5173` for the local test school. The page then knows the school before sign-in (name, colours, photo) and calls the API at `<school-slug>.localhost:3000`. Plain `http://localhost:5173` also works but only knows the school this browser last signed in to.
