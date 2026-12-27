@@ -10,7 +10,7 @@
   // Each school opens the app on its own subdomain, so the app takes the whole domain.
   // api.<domain> stays a DNS-only record (grey cloud) so it goes straight to the VPS.
   "routes": [
-    { "pattern": "app.scholarmanagement.app", "custom_domain": true },
-    { "pattern": "*.scholarmanagement.app/*", "zone_name": "scholarmanagement.app" }
+    { "pattern": "app.tanzhotelms.com", "custom_domain": true },
+    { "pattern": "*.tanzhotelms.com/*", "zone_name": "tanzhotelms.com" }
   ]
 }
