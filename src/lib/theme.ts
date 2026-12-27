@@ -8,8 +8,8 @@ export type Theme = {
 // signInImage: version of the school's own sign-in photo; null means the default photo.
 export type AppearanceRecord = { version: number; theme: Theme; signInImage?: number | null };
 export const DEFAULT_THEME: Theme = {
-  primary: "#08745d",
-  accent: "#f2c14e",
+  primary: "#003e7c",
+  accent: "#00a0ac",
   background: "#f5f8f6",
   surface: "#ffffff",
   font: "poppins",
@@ -148,6 +148,8 @@ export function themeTokens(input: Theme) {
     "--color-info": "#175cd3",
     "--color-info-text": readable("#175cd3", t.surface),
     "--color-info-soft": mix(t.surface, "#175cd3", 0.08),
+    // The School Desk icon has fixed navy and teal colours, so its tile stays white in every theme.
+    "--color-logo-tile": "#ffffff",
     "--color-shadow": mix(t.primary, "#000000", 0.8) + "22",
     "--color-overlay": mix(t.primary, "#000000", 0.8) + "66",
     "--font-body": FONT_OPTIONS.find((f) => f.id === t.font)!.family,

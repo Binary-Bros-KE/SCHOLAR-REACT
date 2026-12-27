@@ -220,7 +220,7 @@ export function PublicApplication({ slug }: { slug: string }) {
     >
       {!embedded && (
         <header className="application-public-header">
-          <img src="/scholar-icon.png" alt="Scholar" />
+          <img src="/icon-192.png" alt="School Desk" />
           <span>STUDENT APPLICATIONS</span>
         </header>
       )}

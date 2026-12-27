@@ -10,6 +10,7 @@ import {
   type AppearanceRecord,
 } from "../lib/theme";
 const brands = [
+  "#003e7c",
   "#1c75d8",
   "#169b62",
   "#6f4527",
@@ -17,7 +18,7 @@ const brands = [
   "#be5809",
   "#25292f",
 ];
-const accents = ["#f2c14e", "#ef7d57", "#3a86ff", "#d6336c", "#43a047"];
+const accents = ["#00a0ac", "#f2c14e", "#ef7d57", "#3a86ff", "#d6336c", "#43a047"];
 // Photos are resized in the browser to at most 2400px and sent as JPEG under the server's 2.5 MB limit.
 async function photoForUpload(file: File) {
   const bitmap = await createImageBitmap(file);
