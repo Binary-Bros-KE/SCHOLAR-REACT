@@ -236,8 +236,8 @@ export default function App() {
   }, [favicon]);
   // Installing the app gives it the school's short name and icon.
   useEffect(() => {
-    void applyInstallBrand(schoolBrand);
-  }, [schoolBrand?.school, schoolBrand?.brand.version, schoolBrand?.brand.shortName, schoolBrand?.brand.name]);
+    applyInstallBrand(schoolBrand, session?.tenant?.id ?? null);
+  }, [schoolBrand?.school, schoolBrand?.brand.version, schoolBrand?.brand.shortName, schoolBrand?.brand.name, session?.tenant?.id]);
   const schoolName = schoolBrand?.brand.name || session?.tenant?.name || "";
   const requestId = useRef(0);
   useEffect(() => {
