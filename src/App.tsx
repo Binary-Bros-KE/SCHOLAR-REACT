@@ -1110,9 +1110,6 @@ export default function App() {
                 )}
             </>
           )}
-          <footer>
-            School Desk <span>Built around your institution.</span>
-          </footer>
         </main>
       </div>
     </div>
