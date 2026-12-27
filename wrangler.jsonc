@@ -1,7 +1,7 @@
 // Cloudflare deployment of the institution app (static files only; the API runs on the VPS).
 // Build first with VITE_API_URL set to the live API, then `npx wrangler deploy`. See DEPLOY.md.
 {
-  "name": "scholar-react",
+  "name": "school-desk-react",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./dist",

@@ -367,7 +367,7 @@ export default function App() {
       <div className="loading-screen">
         <Brand />
         <span className="spinner" />
-        <p>Connecting to Scholar…</p>
+        <p>Connecting to School Desk…</p>
       </div>
     );
   if (!session?.authenticated)
@@ -408,7 +408,7 @@ export default function App() {
           </div>
           <div className="signin-box">
             <span className="entry-badge">
-              <Icon name="shield" size={17} /> YOUR SCHOLAR WORKSPACE
+              <Icon name="shield" size={17} /> YOUR SCHOOL DESK WORKSPACE
             </span>
             <h2>{session?.tenant ? session.tenant.name : "Welcome back."}</h2>
             <p className="muted">
@@ -747,7 +747,7 @@ export default function App() {
               <Icon name="refresh" size={30} />
               <h2>Current data is unavailable</h2>
               <p>
-                Scholar needs a connection to its server. Refresh to try again.
+                School Desk needs a connection to its server. Refresh to try again.
               </p>
             </section>
           ) : (
@@ -1039,7 +1039,7 @@ export default function App() {
             </>
           )}
           <footer>
-            Scholar <span>Built around your institution.</span>
+            School Desk <span>Built around your institution.</span>
           </footer>
         </main>
       </div>

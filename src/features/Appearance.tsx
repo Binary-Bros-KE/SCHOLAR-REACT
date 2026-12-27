@@ -200,7 +200,7 @@ export function Appearance({
         <header className="appearance-intro">
           <h2>Appearance</h2>
           <p className="text-secondary">
-            Make Scholar feel like your school. Preview changes throughout the
+            Make School Desk feel like your school. Preview changes throughout the
             app, then save them for everyone.
           </p>
         </header>
@@ -239,7 +239,7 @@ export function Appearance({
               <h3>Font</h3>
               <p className="text-secondary">
                 Applies to headings, body text, forms and navigation. Fonts are
-                included with Scholar.
+                included with School Desk.
               </p>
               <div className="appearance-fonts">
                 {FONT_OPTIONS.map((font) => (

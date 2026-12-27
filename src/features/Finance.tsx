@@ -844,7 +844,7 @@ export function Finance(props: {
                   {editor.action === "payment.record" && (
                     <>
                       <p>
-                        Record a payment already received. Scholar does not
+                        Record a payment already received. School Desk does not
                         transfer money or verify a provider transaction in this
                         phase.
                       </p>

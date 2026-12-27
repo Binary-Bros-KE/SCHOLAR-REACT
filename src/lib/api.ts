@@ -154,7 +154,7 @@ export const errorMessage = (error: unknown) =>
         SUBSCRIPTION_REQUIRED:
           "Your institution needs an active subscription. Contact your institution administrator.",
         TENANT_LICENCE_INVALID:
-          "Your institution's access is unavailable. Contact Scholar platform support.",
+          "Your institution's access is unavailable. Contact School Desk support.",
         LICENCE_UNAVAILABLE:
           "This licence key is invalid, expired, revoked or already used for this institution.",
         LICENCE_STALE_COVERAGE:
@@ -532,7 +532,7 @@ export const errorMessage = (error: unknown) =>
           STAFF_INVALID_ROLE: "Choose what this employee can do in the system.",
           STAFF_INVALID_DEPARTMENT_NAME: "Enter a department name (up to 100 characters).",
           STAFF_EMAIL_REQUIRED: "An email address is needed: it is the employee's sign-in.",
-          STAFF_EMAIL_IN_USE: "This email already has a Scholar sign-in. Use a different email address.",
+          STAFF_EMAIL_IN_USE: "This email already has a School Desk sign-in. Use a different email address.",
           STAFF_PASSWORD_TOO_SHORT: "The password must be at least 5 characters.",
           STAFF_LOGIN_SHARED:
             "This sign-in is also used at another institution, so its email and password can't be changed here.",
@@ -646,4 +646,4 @@ export const errorMessage = (error: unknown) =>
         } as Record<string, string>
       )[error.code] ??
       "The server could not complete the request. Please try again.")
-    : "Could not reach Scholar. Check your connection and try again.";
+    : "Could not reach School Desk. Check your connection and try again.";

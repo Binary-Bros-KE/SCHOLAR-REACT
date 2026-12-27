@@ -462,7 +462,7 @@ function ApplicationDetails({
         notify.success(
           `${fullName(a)} was admitted as ${r.admissionNumber} and is now in Students. ` +
             (r.login === "email-in-use"
-              ? "This email already has a Scholar login, so they sign in with their existing password."
+              ? "This email already has a School Desk login, so they sign in with their existing password."
               : "They can sign in with their email, using their phone number as the password."),
         );
         onClose();

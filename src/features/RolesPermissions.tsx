@@ -64,7 +64,7 @@ export function RolesPermissions({
     setBusy(true);
     setFormError("");
     try {
-      // Storing "everything" as null lets the role pick up tabs added to Scholar later.
+      // Storing "everything" as null lets the role pick up tabs added to School Desk later.
       await staffCommand(choice, csrf, {
         action: "role.update",
         id: role.id,

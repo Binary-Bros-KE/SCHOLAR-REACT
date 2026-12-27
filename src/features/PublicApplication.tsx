@@ -422,7 +422,7 @@ export function PublicApplication({ slug }: { slug: string }) {
               )}
             </>
           )}
-          <footer className="application-powered">Powered by Scholar</footer>
+          <footer className="application-powered">Powered by School Desk</footer>
         </section>
       </div>
     </main>

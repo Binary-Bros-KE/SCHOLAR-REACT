@@ -170,7 +170,7 @@ export function StudentAdmission({
           (r.receiptNumber ? `Fee recorded in Finance as receipt ${r.receiptNumber}. ` : "") +
           (r.cohort ? `Placed in ${r.cohort}. ` : "") +
           (r.login === "email-in-use"
-            ? "This email already has a Scholar login, so no new login was created; the student signs in with their existing password."
+            ? "This email already has a School Desk login, so no new login was created; the student signs in with their existing password."
             : "They can sign in now with their email, using their phone number as the password."),
       );
       setDraft(blank(data.today, data.paymentMethods[0]?.id));

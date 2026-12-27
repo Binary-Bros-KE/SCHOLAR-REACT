@@ -157,7 +157,7 @@ export function Settings({
       <div className="settings-grid">
         <section className="panel">
           <h2>Your name</h2>
-          <p className="text-secondary">How your name appears across Scholar.</p>
+          <p className="text-secondary">How your name appears across School Desk.</p>
           <form onSubmit={(e) => void saveName(e)}>
             <label>
               <span>Full name</span>
