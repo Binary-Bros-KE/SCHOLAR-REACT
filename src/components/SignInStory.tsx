@@ -22,7 +22,7 @@ export function SignInStory({ photo }: { photo: SignInPhoto }) {
         />
       )}
       <div className="story-plate story-brand">
-        <Brand light />
+        <Brand />
       </div>
       <div className="story-plate story-main">
         <span className="story-chip">For colleges, institutes &amp; universities</span>

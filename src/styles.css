@@ -332,7 +332,7 @@ svg {
   content: "";
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--color-sidebar) 18%, transparent);
+  background: color-mix(in srgb, var(--color-sidebar) 8%, transparent);
   pointer-events: none;
 }
 .entry-story > .story-plate {
@@ -359,57 +359,52 @@ svg {
   transform: rotate(12deg);
 }
 .story-plate {
-  background: var(--color-sidebar);
+  background: var(--color-surface);
+  color: var(--color-text);
   border-radius: 16px;
+  box-shadow: 0 14px 34px var(--color-shadow);
 }
 .story-brand {
-  padding: 12px 18px 12px 14px;
+  padding: 10px 16px 10px 12px;
 }
 .story-brand .brand {
-  font-size: 24px;
+  font-size: 22px;
 }
 .story-brand .brand-icon,
 .story-brand .brand-icon img {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
 }
 .story-main {
-  max-width: 540px;
-  padding: 0 34px 30px;
+  max-width: 460px;
+  padding: 26px 30px 24px;
 }
 .story-chip {
-  display: inline-block;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  display: block;
+  color: var(--color-accent-text);
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 1.2px;
+  letter-spacing: 1.4px;
   text-transform: uppercase;
-  padding: 7px 12px;
-  border-radius: 0 0 8px 8px;
 }
 .story-main h1 {
-  font-size: clamp(32px, 3.6vw, 56px);
-  letter-spacing: -1.8px;
-  line-height: 1.12;
-  margin: 22px 0 16px;
+  font-size: clamp(30px, 3vw, 46px);
+  letter-spacing: -1.4px;
+  line-height: 1.1;
+  margin: 10px 0 20px;
 }
 .story-main mark {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  padding: 0 0.14em;
-  border-radius: 8px;
-  white-space: nowrap;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+  background: none;
+  color: var(--color-primary-text);
 }
 .story-points {
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 22px 0 0;
-  padding: 0;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--color-border);
 }
 .story-points li {
   display: inline-flex;
@@ -417,12 +412,10 @@ svg {
   gap: 7px;
   font-size: 12px;
   font-weight: 600;
-  padding: 8px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--color-sidebar-line);
+  color: var(--color-secondary);
 }
 .story-points svg {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 .entry-foot {
   font-size: 11px;
@@ -1386,14 +1379,11 @@ footer {
     padding: clamp(16px, 3vh, 28px);
   }
   .story-main {
-    padding-bottom: clamp(18px, 3.4vh, 30px);
+    padding: clamp(16px, 3vh, 26px) 30px clamp(16px, 2.8vh, 24px);
   }
   .story-main h1 {
-    font-size: clamp(28px, min(3.6vw, 7vh), 56px);
-    margin: clamp(12px, 2.4vh, 22px) 0 clamp(8px, 1.8vh, 16px);
-  }
-  .story-points {
-    margin-top: clamp(12px, 2.4vh, 22px);
+    font-size: clamp(26px, min(3vw, 6vh), 46px);
+    margin: clamp(6px, 1.4vh, 10px) 0 clamp(12px, 2.4vh, 20px);
   }
   .entry-form {
     padding-top: clamp(16px, 4vh, 60px);
@@ -1449,7 +1439,7 @@ footer {
     grid-template-columns: 50% 50%;
   }
   .story-main {
-    padding: 0 24px 24px;
+    padding: 22px 24px 20px;
   }
 }
 @media (max-width: 760px) {
