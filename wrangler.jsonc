@@ -7,10 +7,12 @@
     "directory": "./dist",
     "not_found_handling": "single-page-application"
   },
-  // Each school opens the app on its own subdomain, so the app takes the whole domain.
+  // On tanzhotelms.com the app has app. only. Do NOT add a "*.tanzhotelms.com/*" route here: the
+  // hotel system serves its own tenants on proxied subdomains of the same domain (cafe., club7.,
+  // dashboard.), and a catch-all Worker route takes them over. On a domain of its own the app can
+  // add that route so each school gets <school>.<domain>.
   // api.<domain> stays a DNS-only record (grey cloud) so it goes straight to the VPS.
   "routes": [
-    { "pattern": "app.tanzhotelms.com", "custom_domain": true },
-    { "pattern": "*.tanzhotelms.com/*", "zone_name": "tanzhotelms.com" }
+    { "pattern": "app.tanzhotelms.com", "custom_domain": true }
   ]
 }
