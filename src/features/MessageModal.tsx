@@ -61,7 +61,8 @@ function Composer({ choice, csrf, target, onClose }: { choice: Choice; csrf: str
     // -1: not sending; 0..2: the stage in progress; 3: finished.
     [stage, setStage] = useState(-1),
     [result, setResult] = useState<{ ok: boolean; text: string } | null>(null),
-    [whatsappUrl, setWhatsappUrl] = useState("");
+    [whatsappUrl, setWhatsappUrl] = useState(""),
+    [push, setPush] = useState(true);
   const kinds = data ? kindsFor(data) : [],
     payments = data?.person.payments ?? [],
     payment = payments.find((p) => p.transactionId === paymentId) ?? payments[0];
@@ -103,8 +104,9 @@ function Composer({ choice, csrf, target, onClose }: { choice: Choice; csrf: str
     !sending &&
     (channel === "email" ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient) && Boolean(title.trim()) : validWhatsapp(recipient));
 
+  const toApp = push && Boolean(data?.appReady);
   async function record(channelUsed: Channel) {
-    return request<{ status: string; error?: string; detail?: string }>("/web/messages/commands?" + contextQuery(choice), {
+    return request<{ status: string; app?: boolean; error?: string; detail?: string }>("/web/messages/commands?" + contextQuery(choice), {
       method: "POST",
       csrf,
       signal: AbortSignal.timeout(60000),
@@ -118,6 +120,7 @@ function Composer({ choice, csrf, target, onClose }: { choice: Choice; csrf: str
         recipient,
         title: channelUsed === "email" ? title.trim() : "",
         body: body.trim(),
+        push: toApp,
       },
     });
   }
@@ -131,8 +134,11 @@ function Composer({ choice, csrf, target, onClose }: { choice: Choice; csrf: str
       setWhatsappUrl(`https://web.whatsapp.com/send?phone=${recipient}&text=${text}`);
       window.location.href = `whatsapp://send?phone=${recipient}&text=${text}`;
       try {
-        await record("whatsapp");
-        setResult({ ok: true, text: "WhatsApp opened with your message. Press send there to deliver it." });
+        const r = await record("whatsapp");
+        setResult({
+          ok: true,
+          text: `WhatsApp opened with your message. Press send there to deliver it.${r.app ? " It was also sent to their app." : ""}`,
+        });
       } catch (err) {
         setResult({ ok: false, text: errorMessage(err) });
       }
@@ -146,7 +152,11 @@ function Composer({ choice, csrf, target, onClose }: { choice: Choice; csrf: str
     setStage(2);
     try {
       const r = await record("email");
-      setResult(r.status === "sent" ? { ok: true, text: "Message sent successfully." } : { ok: false, text: failure(r.error, r.detail) });
+      setResult(
+        r.status === "sent"
+          ? { ok: true, text: `Message sent successfully.${r.app ? " It was also sent to their app." : ""}` }
+          : { ok: false, text: failure(r.error, r.detail) + (r.app ? " The app notification was still sent." : "") },
+      );
     } catch (err) {
       setResult({ ok: false, text: err instanceof ApiError ? errorMessage(err) : "The message could not be sent. Check the connection and try again." });
     }
@@ -251,6 +261,20 @@ function Composer({ choice, csrf, target, onClose }: { choice: Choice; csrf: str
               <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={11} maxLength={10000} disabled={sending} required />
             </label>
           </div>
+          <label className={"message-push" + (data.appReady ? "" : " disabled")}>
+            <input type="checkbox" checked={toApp} disabled={!data.appReady || sending} onChange={(e) => setPush(e.target.checked)} />
+            <Icon name="bell" size={17} />
+            <span>
+              <strong>Also send as an app notification</strong>
+              <small className="text-secondary">
+                {data.appReady
+                  ? "They get a notification on their phone and find the message on their Messages page."
+                  : data.subject.type === "application"
+                    ? "Applicants do not have the app until they are admitted."
+                    : "This student has no app login."}
+              </small>
+            </span>
+          </label>
           {stage >= 0 && channel === "email" && (
             <ol className="message-stages" aria-live="polite">
               {STAGES.map((s, i) => (

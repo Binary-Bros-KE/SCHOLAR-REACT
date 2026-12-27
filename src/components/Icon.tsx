@@ -178,6 +178,7 @@ export function Icon({
     pencil: <path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5zM15 5l4 4" />,
     // A paper plane: send a message.
     send: <path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" />,
+    megaphone: <path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 9a3 3 0 0 1 0 6M18 6a7 7 0 0 1 0 12" />,
     // A chat bubble with its tail at the bottom left, for WhatsApp.
     chat: (
       <>

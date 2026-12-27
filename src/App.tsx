@@ -42,10 +42,12 @@ import { Transactions } from "./features/Transactions";
 import { Fees } from "./features/Fees";
 import { Graduation } from "./features/Graduation";
 import { Alumni } from "./features/Alumni";
+import { Communications } from "./features/Communications";
 import { Reports } from "./features/Reports";
 import { NotificationBell } from "./components/NotificationBell";
 import { ProfileAvatar } from "./components/ProfileAvatar";
 import { StudentFees } from "./features/student/StudentFees";
+import { StudentMessages } from "./features/student/StudentMessages";
 import { Operations } from "./features/Operations";
 import { Records } from "./features/Records";
 import { EntryAccess } from "./features/EntryAccess";
@@ -541,7 +543,7 @@ export default function App() {
     ["ACCOUNT", [["Settings", "settings"]]],
   ];
   const studentPages: [string, [string, string][]][] = [
-    ["OVERVIEW", [["Dashboard", "dashboard"]]],
+    ["OVERVIEW", [["Dashboard", "dashboard"], ["Messages", "mail"]]],
     ["LEARNING", [["My classes", "book"], ["Quizzes", "quiz"], ["Results", "award"]]],
     ["FINANCE", [["Fees", "wallet"]]],
     ["ACCOUNT", [["Settings", "settings"]]],
@@ -599,6 +601,10 @@ export default function App() {
           string,
           [string, string][],
         ][])
+      : []),
+    ...(choice.workspace === "admin" &&
+    ["owner", "super_admin", "registrar", "accountant", "academic_admin"].includes(data?.context.role ?? choice.role)
+      ? ([["COMMUNICATION", [["Communications", "megaphone"]]]] as [string, [string, string][]][])
       : []),
     ...(choice.workspace === "admin" &&
     ["owner", "super_admin"].includes(data?.context.role ?? choice.role)
@@ -1027,6 +1033,14 @@ export default function App() {
                   onAccessDenied={() => setRefresh((x) => x + 1)}
                 />
               )}
+              {page === "Communications" && choice.workspace === "admin" && (
+                <Communications
+                  key={choiceKey(choice)}
+                  choice={choice}
+                  csrf={session.csrfToken!}
+                  onAccessDenied={() => setRefresh((x) => x + 1)}
+                />
+              )}
               {page === "Roles & permissions" &&
                 data.context.actions.includes("access.manage") && (
                   <RolesPermissions
@@ -1154,5 +1168,6 @@ function StudentPage({ page, choice, csrf, onNavigate, onAccessDenied }: Workspa
   if (page === "Quizzes") return <StudentQuizzes {...shared} csrf={csrf} />;
   if (page === "Results") return <StudentResults {...shared} />;
   if (page === "Fees") return <StudentFees {...shared} />;
+  if (page === "Messages") return <StudentMessages {...shared} csrf={csrf} />;
   return null;
 }

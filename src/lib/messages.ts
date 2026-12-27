@@ -35,6 +35,8 @@ export type Person = {
 };
 export type MessageContext = {
   subject: { type: "student" | "application"; id: string };
+  // The student has an app login, so the message can also go to their app.
+  appReady: boolean;
   institution: string;
   mailReady: boolean;
   person: Person;

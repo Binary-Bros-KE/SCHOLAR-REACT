@@ -212,3 +212,297 @@
     box-shadow: none;
   }
 }
+/* "Also send as an app notification" in the single message window. */
+.message-push {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.message-push > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--color-accent-text);
+}
+.message-push span {
+  display: grid;
+  gap: 2px;
+}
+.message-push.disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+/* Communications: a three-step form, then progress and history. */
+.communications-feature {
+  display: grid;
+  gap: 18px;
+}
+.communications-compose {
+  display: grid;
+  gap: 20px;
+}
+.communications-compose header h2 {
+  font-size: 18px;
+  margin-bottom: 4px;
+}
+.communications-step {
+  display: grid;
+  gap: 12px;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  padding: 16px 0 0;
+  margin: 0;
+  min-width: 0;
+}
+.communications-step legend {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--color-accent-text);
+  padding: 0 0 4px;
+}
+.communications-step label {
+  display: grid;
+  gap: 6px;
+}
+.communications-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.communications-picker {
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.communications-picker-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+}
+.communications-picker-head input {
+  flex: 1 1 220px;
+}
+.communications-picker ul {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.communications-picker li label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.communications-picker li label:hover {
+  background: var(--color-surface-alt);
+}
+.communications-picker li span {
+  display: grid;
+}
+.communications-count {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-secondary);
+}
+.communications-count strong {
+  color: var(--color-text);
+}
+.communications-channels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+.communications-step .communications-channel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 2px solid var(--color-border);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.communications-channel span {
+  display: grid;
+  gap: 2px;
+}
+.communications-channel small {
+  color: var(--color-secondary);
+}
+.communications-channel.channel-email.on {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+}
+.communications-channel.channel-app.on {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 9%, var(--color-surface));
+}
+.communications-hint {
+  margin: 0;
+  font-size: 12px;
+}
+.communications-placeholders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.communications-placeholders .secondary {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.communications-step textarea {
+  resize: vertical;
+  min-height: 170px;
+  line-height: 1.5;
+  font: inherit;
+}
+.communications-preview {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border-left: 4px solid var(--color-accent);
+  border-radius: 8px;
+  background: var(--color-surface-alt);
+}
+.communications-preview span {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.communications-preview p {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: 13px;
+}
+.communications-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+.communications-footer button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.communications-progress {
+  display: grid;
+  gap: 8px;
+}
+.communications-progress p {
+  margin: 0;
+  font-size: 13px;
+}
+.communications-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-surface-alt);
+  overflow: hidden;
+}
+.communications-bar span {
+  display: block;
+  height: 100%;
+  background: var(--color-success);
+  transition: width 0.4s ease;
+}
+.communications-failed {
+  color: var(--color-danger-text);
+  font-weight: 600;
+}
+.communications-history td span.communications-failed {
+  display: block;
+}
+.communications-reload {
+  justify-self: start;
+}
+/* The student's Messages page: the list beside the open message; stacked on phones. */
+.student-messages {
+  display: grid;
+  grid-template-columns: minmax(240px, 340px) 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.student-message-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  display: grid;
+  gap: 2px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.institution-feature .student-message-list button.student-message-item {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  justify-content: stretch;
+  min-height: 0;
+  padding: 10px 12px 10px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  font-weight: 400;
+  position: relative;
+}
+.institution-feature .student-message-list button.student-message-item:hover {
+  background: var(--color-surface-alt);
+}
+.institution-feature .student-message-list button.student-message-item[aria-current="true"] {
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
+}
+.institution-feature .student-message-list button.unread strong {
+  font-weight: 800;
+}
+.institution-feature .student-message-list button.unread::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 16px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.student-message-list span {
+  font-size: 12px;
+}
+.student-message-snippet {
+  color: var(--color-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.student-message {
+  display: grid;
+  gap: 14px;
+}
+.student-message h2 {
+  font-size: 20px;
+  margin: 4px 0;
+}
+.student-message-body {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+@media (max-width: 760px) {
+  .student-messages {
+    grid-template-columns: 1fr;
+  }
+  .student-message-list {
+    max-height: 40vh;
+  }
+}

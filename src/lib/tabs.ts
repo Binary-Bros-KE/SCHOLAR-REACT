@@ -32,6 +32,7 @@ export const TABS: Tab[] = [
   ...["Quizzes", "Grades"].map((name) => ({ group: "ASSESSMENT", name, levels: ["tutor"] })),
   { group: "INSTITUTION OVERSIGHT", name: "Reports", levels: ["super_admin", "auditor"] },
   { group: "INSTITUTION OVERSIGHT", name: "Audit trail", levels: ["super_admin", "auditor"] },
+  { group: "COMMUNICATION", name: "Communications", levels: ["super_admin", "registrar", "accountant", "academic_admin"] },
   ...["Institution", "Admissions & email", "Payment methods", "Appearance"].map((name) => ({ group: "SYSTEM", name, levels: ["super_admin"] })),
   { group: "ACCOUNT", name: "Settings", levels: [...staff, "tutor"], always: true },
 ];
