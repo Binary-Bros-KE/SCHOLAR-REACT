@@ -74,6 +74,7 @@ import { Icon } from "./components/Icon";
 import { clearNotifications } from "./lib/notifications";
 import { Brand } from "./components/Brand";
 import { SignInStory } from "./components/SignInStory";
+import { InstallButton } from "./components/InstallButton";
 const pretty = (s: string) =>
   s.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
 function choiceKey(c: Choice) {
@@ -439,6 +440,7 @@ export default function App() {
               </button>
             </form>
             <EntryAccess />
+            <InstallButton className="entry-install" />
           </div>
           <p className="entry-foot">School Desk · School Management by TANZ</p>
         </main>
@@ -713,6 +715,7 @@ export default function App() {
             </div>
           </div>
           <div className="topbar-actions">
+            <InstallButton />
             {data && !choice.legacy && (
               <NotificationBell
                 key={choiceKey(choice)}
