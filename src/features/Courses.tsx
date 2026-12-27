@@ -1,7 +1,8 @@
 import { useFeedback } from "../lib/notifications";
 import { useConfirm } from "../components/ConfirmationProvider";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { request, ApiError, errorMessage, type Choice } from "../lib/api";
+import { request, ApiError, errorMessage, courseImageUrl, type Choice } from "../lib/api";
+import { photoForUpload } from "../lib/photo";
 import { formatKES } from "../domain/finance.js";
 import {
   COURSE_COLORS,
@@ -22,6 +23,9 @@ type Draft = {
   fee: string;
   color: CourseColor;
   exams: { id: string; name: string; weight: string }[];
+  // The saved cover's version, and a newly chosen photo or "remove" until the course is saved.
+  image: number | null;
+  cover: { file: File; preview: string } | "remove" | null;
 };
 type Command = {
   operationId: string;
@@ -137,6 +141,8 @@ export function Courses({
               ...e,
               weight: String(e.weight),
             })),
+            image: course.image,
+            cover: null,
           }
         : {
             id: crypto.randomUUID(),
@@ -147,9 +153,16 @@ export function Courses({
             fee: "",
             color: "blue",
             exams: [blankExam()],
+            image: null,
+            cover: null,
           },
     );
   }
+  // A chosen photo's preview is released when it is replaced or the dialog closes.
+  const preview = draft?.cover && draft.cover !== "remove" ? draft.cover.preview : null;
+  useEffect(() => (preview ? () => URL.revokeObjectURL(preview) : undefined), [preview]);
+  const coverUrl = (courseId: string, version: number | null) =>
+    version ? courseImageUrl(choice.schoolId, courseId, version) : null;
   const weights = draft?.exams.map((e) => hundredths(e.weight)) ?? [],
     weightsValid = weights.every((w) => w !== null && w > 0);
   async function save(e: FormEvent) {
@@ -182,12 +195,32 @@ export function Courses({
           })),
         },
       });
+      // The cover is saved once the course exists; a failed upload leaves the course saved.
+      let coverError: unknown = null;
+      if (draft.cover) {
+        const cover = draft.cover;
+        try {
+          await request("/web/courses/image?" + q, {
+            method: "POST",
+            csrf,
+            body: {
+              operationId: crypto.randomUUID(),
+              courseId: draft.id,
+              image: cover === "remove" ? null : await photoForUpload(cover.file, 1600, "COURSE_IMAGE_TOO_LARGE"),
+            },
+            signal: AbortSignal.timeout(60000),
+          });
+        } catch (e) {
+          coverError = e;
+        }
+      }
       setDraft(null);
       setNotice(
         draft.version
           ? `${r.course.name} was updated. Student grades now use the new exam scheme.`
           : `${r.course.name} was created.`,
       );
+      if (coverError) failure(coverError);
       await load();
     } catch (e) {
       failure(e);
@@ -319,6 +352,14 @@ export function Courses({
       <ul className="course-grid" aria-label="Course list">
         {visible.map((course) => (
           <li key={course.id} className="course-card">
+            {course.image && (
+              <img
+                className="course-cover"
+                src={coverUrl(course.id, course.image)!}
+                alt=""
+                loading="lazy"
+              />
+            )}
             <div
               className="course-card-banner"
               style={courseCardStyle(course.color)}
@@ -395,6 +436,7 @@ export function Courses({
         {openCourse && (
           <CourseDetail
             course={openCourse}
+            cover={coverUrl(openCourse.id, openCourse.image)}
             onClose={() => detailDialog.current?.close()}
           />
         )}
@@ -476,6 +518,22 @@ export function Courses({
                 ))}
               </select>
             </label>
+            <CoverField
+              current={
+                draft.cover === "remove"
+                  ? null
+                  : (draft.cover?.preview ?? coverUrl(draft.id, draft.image))
+              }
+              onChoose={(file) =>
+                setDraft({
+                  ...draft,
+                  cover: { file, preview: URL.createObjectURL(file) },
+                })
+              }
+              onRemove={() =>
+                setDraft({ ...draft, cover: draft.image ? "remove" : null })
+              }
+            />
             <fieldset className="course-scheme">
               <legend>
                 <span>Exam Scheme</span>
@@ -585,17 +643,75 @@ export function Courses({
   );
 }
 
+// The cover photo in the course form: shown wide like on the card, replaced or removed on save.
+function CoverField({
+  current,
+  onChoose,
+  onRemove,
+}: {
+  current: string | null;
+  onChoose: (file: File) => void;
+  onRemove: () => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <div className="course-cover-field">
+      <span className="course-cover-label">Cover Photo</span>
+      {current ? (
+        <img className="course-cover" src={current} alt="Course cover" />
+      ) : (
+        <button
+          type="button"
+          className="course-cover-empty"
+          onClick={() => input.current?.click()}
+        >
+          Add a cover photo
+          <span>JPEG, PNG or WebP. Wide photos look best.</span>
+        </button>
+      )}
+      <input
+        ref={input}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) onChoose(file);
+        }}
+      />
+      {current && (
+        <div className="course-cover-actions">
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => input.current?.click()}
+          >
+            Change photo
+          </button>
+          <button type="button" className="secondary" onClick={onRemove}>
+            Remove
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Read-only course view.
 function CourseDetail({
   course,
+  cover,
   onClose,
 }: {
   course: Course;
+  cover: string | null;
   onClose: () => void;
 }) {
   const active = course.status === "active";
   return (
     <div className="course-detail">
+      {cover && <img className="course-cover course-detail-cover" src={cover} alt="" />}
       <header
         className="course-detail-banner"
         style={courseCardStyle(course.color)}

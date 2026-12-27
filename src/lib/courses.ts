@@ -24,6 +24,8 @@ export type Course = {
   id: string;
   version: number;
   status: "active" | "archived";
+  // Cover photo version, or null when the course has none.
+  image: number | null;
   name: string;
   description: string;
   duration: string;

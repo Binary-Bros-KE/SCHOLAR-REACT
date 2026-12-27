@@ -66,6 +66,8 @@ export const apiUrl = (path: string) => API_URL + path;
 export const DEFAULT_SIGN_IN_PHOTO = "/sign-in/default.jpg";
 export const brandImageUrl = (school: string, kind: "logo" | "favicon", version: number) =>
   apiUrl("/web/public/brand-image?" + new URLSearchParams({ school, kind, v: String(version) }));
+export const courseImageUrl = (school: string, course: string, version: number) =>
+  apiUrl("/web/public/course-image?" + new URLSearchParams({ school, course, v: String(version) }));
 export const signInPhotoUrl = (photo: { school: string; version: number } | null) =>
   photo
     ? apiUrl("/web/public/sign-in-image?" + new URLSearchParams({ school: photo.school, v: String(photo.version) }))
@@ -116,6 +118,8 @@ export const errorMessage = (error: unknown) =>
           "Choose six-digit hex colors and an available font.",
         INVALID_SIGN_IN_IMAGE: "Choose a JPEG, PNG or WebP photo.",
         SIGN_IN_IMAGE_TOO_LARGE: "This photo is too large even after resizing. Choose a smaller photo.",
+        INVALID_COURSE_IMAGE: "Choose a JPEG, PNG or WebP photo for the cover.",
+        COURSE_IMAGE_TOO_LARGE: "This cover photo is too large even after resizing. Choose a smaller photo.",
         STALE_APPEARANCE:
           "The school theme changed. Reload the saved theme and try again.",
         INVALID_CREDENTIALS: "The email or password is incorrect.",
@@ -579,7 +583,7 @@ export const errorMessage = (error: unknown) =>
           DOCUMENT_INVALID_FILE: "This file is damaged or isn't the type its name says. Save it again as a PDF or picture.",
           DOCUMENT_TOO_LARGE: "Files can be up to 3 MB.",
           DOCUMENT_NOT_FOUND: "This document no longer exists. Refresh the page.",
-          FILE_STORAGE_UNAVAILABLE: "Document storage isn't reachable right now. Try again in a few minutes.",
+          FILE_STORAGE_UNAVAILABLE: "File storage isn't reachable right now. Try again in a few minutes.",
           GRADUATION_INVALID_DATE: "Enter a graduation date that is today or earlier.",
           GRADUATION_INVALID_REASON: "Give a reason (up to 500 characters).",
           GRADUATION_RESULTS_INCOMPLETE: "A selected student doesn't have every exam recorded yet.",

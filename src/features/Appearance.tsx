@@ -1,6 +1,7 @@
 import { useFeedback } from "../lib/notifications";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { request, ApiError, errorMessage, signInPhotoUrl, type Choice } from "../lib/api";
+import { photoForUpload } from "../lib/photo";
 import {
   DEFAULT_THEME,
   FONT_OPTIONS,
@@ -19,26 +20,6 @@ const brands = [
   "#25292f",
 ];
 const accents = ["#00a0ac", "#f2c14e", "#ef7d57", "#3a86ff", "#d6336c", "#43a047"];
-// Photos are resized in the browser to at most 2400px and sent as JPEG under the server's 2.5 MB limit.
-async function photoForUpload(file: File) {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height)),
-    canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  for (const quality of [0.86, 0.78, 0.68, 0.58]) {
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", quality));
-    if (blob && blob.size <= 2400000) {
-      const bytes = new Uint8Array(await blob.arrayBuffer());
-      let binary = "";
-      for (let i = 0; i < bytes.length; i += 32768) binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
-      return { contentType: "image/jpeg", data: btoa(binary) };
-    }
-  }
-  throw new ApiError(413, "SIGN_IN_IMAGE_TOO_LARGE");
-}
 export function Appearance({
   choice,
   csrf,

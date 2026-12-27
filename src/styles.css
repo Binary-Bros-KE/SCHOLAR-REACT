@@ -2405,6 +2405,50 @@ textarea:focus-visible {
   position: relative;
   padding: 20px 22px;
 }
+/* Course cover photos sit above the colored banner, at the same wide shape everywhere. */
+.course-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--color-surface-alt);
+}
+.course-detail-cover {
+  margin-bottom: 14px;
+  border-radius: 14px;
+}
+.course-cover-field {
+  display: grid;
+  gap: 8px;
+}
+.course-cover-label {
+  font-weight: 600;
+}
+.course-cover-field .course-cover {
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+}
+.institution-feature .course-cover-field button.course-cover-empty {
+  display: grid;
+  place-content: center;
+  gap: 4px;
+  aspect-ratio: 16 / 6;
+  border: 1px dashed var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-alt);
+  color: var(--color-primary-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+.institution-feature .course-cover-field button.course-cover-empty span {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-secondary);
+}
+.course-cover-actions {
+  display: flex;
+  gap: 8px;
+}
 .course-card-banner h2,
 .course-detail-banner h2 {
   margin: 0 0 4px;
