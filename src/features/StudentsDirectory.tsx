@@ -137,7 +137,7 @@ export function StudentsDirectory({
         <StatCard size="compact" tone="green" icon="users" label="Active students" value={stats?.active ?? "—"} note="Currently studying" />
         <StatCard size="compact" tone="blue" icon="check" label="Admitted this month" value={stats?.month ?? "—"} note="New admissions" />
         <StatCard size="compact" tone="purple" icon="book" label="Courses running" value={stats?.courses ?? "—"} note="With enrolled students" />
-        <StatCard size="compact" tone="slate" icon="grid" label="Archived" value={stats?.archived ?? "—"} note="Left or completed" />
+        <StatCard size="compact" tone="slate" icon="grid" label="Archived" value={stats?.archived ?? "—"} note="Left before graduating" />
       </StatCards>
       <section className="panel">
         <div className="application-toolbar">

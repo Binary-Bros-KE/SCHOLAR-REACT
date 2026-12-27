@@ -59,12 +59,12 @@ export const STATUS: Record<Status, { label: string; tone: Tone }> = {
   admitted: { label: "Admitted", tone: "green" },
   rejected: { label: "Rejected", tone: "red" },
 };
+// An admitted applicant moves to Students, so admitted applications are not listed here.
 const FILTERS = [
   ["all", "All"],
   ["open", "Open"],
   ["new", "New"],
   ["acknowledged", "Acknowledged"],
-  ["admitted", "Admitted"],
   ["rejected", "Rejected"],
 ] as const;
 type Filter = (typeof FILTERS)[number][0];
@@ -148,7 +148,7 @@ export function Applications({
       : key === "open"
         ? stats.new + stats.acknowledged
         : key === "all"
-          ? stats.new + stats.acknowledged + stats.admitted + stats.rejected
+          ? stats.new + stats.acknowledged + stats.rejected
           : stats[key];
   return (
     <div className="institution-feature applications-feature">
