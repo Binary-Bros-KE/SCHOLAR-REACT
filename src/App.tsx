@@ -81,6 +81,8 @@ import { disablePush } from "./lib/push";
 import { SignInStory } from "./components/SignInStory";
 const pretty = (s: string) =>
   s.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
+// Sidebar names that differ from the page they open.
+const navLabels: Record<string, string> = { Students: "Student List" };
 function choiceKey(c: Choice) {
   return `${c.schoolId}/${c.workspace}/${c.legacy ? "legacy" : "scoped"}`;
 }
@@ -533,41 +535,41 @@ export default function App() {
       ].includes(data?.context.role ?? choice.role);
   // Tutors and students each have their own dashboard and sidebar.
   const tutorPages: [string, [string, string][]][] = [
-    ["OVERVIEW", [["Dashboard", "grid"]]],
-    ["CLASSES", [["My cohorts", "users"], ["Class plans", "book"], ["Attendance", "check"]]],
-    ["ASSESSMENT", [["Quizzes", "book"], ["Grades", "shield"]]],
-    ["ACCOUNT", [["Settings", "shield"]]],
+    ["OVERVIEW", [["Dashboard", "dashboard"]]],
+    ["CLASSES", [["My cohorts", "users"], ["Class plans", "calendar"], ["Attendance", "clipboard"]]],
+    ["ASSESSMENT", [["Quizzes", "quiz"], ["Grades", "pencil"]]],
+    ["ACCOUNT", [["Settings", "settings"]]],
   ];
   const studentPages: [string, [string, string][]][] = [
-    ["OVERVIEW", [["Dashboard", "grid"]]],
-    ["LEARNING", [["My classes", "book"], ["Quizzes", "check"], ["Results", "shield"]]],
-    ["FINANCE", [["Fees", "grid"]]],
-    ["ACCOUNT", [["Settings", "shield"]]],
+    ["OVERVIEW", [["Dashboard", "dashboard"]]],
+    ["LEARNING", [["My classes", "book"], ["Quizzes", "quiz"], ["Results", "award"]]],
+    ["FINANCE", [["Fees", "wallet"]]],
+    ["ACCOUNT", [["Settings", "settings"]]],
   ];
   const adminPages: [string, [string, string][]][] = [
     [
       "OVERVIEW",
       [
-        ["Dashboard", "grid"],
+        ["Dashboard", "dashboard"],
         ...(courseReader ? ([["Courses", "book"]] as [string, string][]) : []),
       ],
     ],
     [
       "STUDENTS",
       [
+        [directoryTitle, "list"],
         ...(choice.workspace === "admin" &&
         ["owner", "super_admin", "registrar"].includes(
           data?.context.role ?? choice.role,
         )
           ? ([
-              ["Admissions", "users"],
-              ["Applications", "users"],
+              ["Applications", "inbox"],
+              ["Admissions", "user-plus"],
             ] as [string, string][])
           : []),
-        [directoryTitle, "users"],
         ...(choice.workspace === "admin" &&
         ["owner", "super_admin", "registrar", "academic_admin", "auditor"].includes(data?.context.role ?? choice.role)
-          ? ([["Alumni", "users"]] as [string, string][])
+          ? ([["Alumni", "cap"]] as [string, string][])
           : []),
       ],
     ],
@@ -575,25 +577,25 @@ export default function App() {
     ["owner", "super_admin", "registrar", "academic_admin"].includes(
       data?.context.role ?? choice.role,
     )
-      ? ([["CLASSES", [["Cohorts", "grid"], ["Graduation", "check"]]]] as [string, [string, string][]][])
+      ? ([["CLASSES", [["Cohorts", "users"], ["Graduation", "award"]]]] as [string, [string, string][]][])
       : []),
     ...(choice.workspace === "admin" &&
     ["owner", "super_admin"].includes(data?.context.role ?? choice.role)
       ? ([
-          ["EMPLOYEE & STAFF", [["Employees", "users"], ["Departments", "grid"], ["Roles & permissions", "shield"]]],
+          ["EMPLOYEE & STAFF", [["Employees", "briefcase"], ["Departments", "building"], ["Roles & permissions", "key"]]],
         ] as [string, [string, string][]][])
       : []),
     ...(choice.workspace === "admin" &&
     ["owner", "super_admin", "accountant", "auditor"].includes(
       data?.context.role ?? choice.role,
     )
-      ? ([["FINANCE", [["Fees", "book"], ["Transactions", "grid"], ["Finance", "book"]]]] as [string, [string, string][]][])
+      ? ([["FINANCE", [["Fees", "wallet"], ["Transactions", "swap"], ["Finance", "coins"]]]] as [string, [string, string][]][])
       : []),
     ...(choice.workspace === "admin" &&
     ["owner", "super_admin", "auditor"].includes(
       data?.context.role ?? choice.role,
     )
-      ? ([["INSTITUTION OVERSIGHT", [["Reports", "grid"], ["Audit trail", "shield"]]]] as [
+      ? ([["INSTITUTION OVERSIGHT", [["Reports", "chart"], ["Audit trail", "history"]]]] as [
           string,
           [string, string][],
         ][])
@@ -604,15 +606,15 @@ export default function App() {
           [
             "SYSTEM",
             [
-              ["Institution", "shield"],
-              ["Admissions & email", "book"],
-              ["Payment methods", "grid"],
-              ["Appearance", "grid"],
+              ["Institution", "landmark"],
+              ["Admissions & email", "mail"],
+              ["Payment methods", "card"],
+              ["Appearance", "palette"],
             ],
           ] as [string, [string, string][]],
         ]
       : []),
-    ["ACCOUNT", [["Settings", "shield"]]],
+    ["ACCOUNT", [["Settings", "settings"]]],
   ];
   const allPages = tutor ? tutorPages : student ? studentPages : adminPages;
   // The person's role decides which tabs show. Tabs only hide pages; the server still decides access.
@@ -672,8 +674,8 @@ export default function App() {
                     key={name}
                     className={page === name ? "nav-item selected" : "nav-item"}
                     aria-current={page === name ? "page" : undefined}
-                    aria-label={name}
-                    title={name}
+                    aria-label={navLabels[name] ?? name}
+                    title={navLabels[name] ?? name}
                     onClick={() => {
                       setSetupDestination(null);
                       setPage(name);
@@ -683,7 +685,7 @@ export default function App() {
                     }}
                   >
                     <Icon name={icon} size={18} />
-                    <span className="nav-label">{name}</span>
+                    <span className="nav-label">{navLabels[name] ?? name}</span>
                     {page === name && <span className="nav-dot" />}
                   </button>
                 ))}
