@@ -27,11 +27,8 @@ export function SignInStory({ photo }: { photo: SignInPhoto }) {
       <div className="story-plate story-main">
         <span className="story-chip">For colleges, institutes &amp; universities</span>
         <h1>
-          More time for
-          <br />
-          <mark>what matters.</mark>
+          School <mark>management</mark>
         </h1>
-        <p>Admissions, fees, classes and results on one desk, for every department of your institution.</p>
         <ul className="story-points">
           <li>
             <Icon name="users" size={15} /> Admissions

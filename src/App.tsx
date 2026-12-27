@@ -404,9 +404,6 @@ export default function App() {
             <Brand />
           </div>
           <div className="signin-box">
-            <span className="entry-badge">
-              <Icon name="shield" size={17} /> YOUR SCHOOL DESK WORKSPACE
-            </span>
             <h2>{session?.tenant ? session.tenant.name : "Welcome back."}</h2>
             <p className="muted">
               Sign in with your institution account to continue.

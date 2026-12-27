@@ -403,12 +403,6 @@ svg {
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
-.story-main > p {
-  color: var(--color-sidebar-muted);
-  max-width: 420px;
-  line-height: 1.75;
-  font-size: 14px;
-}
 .story-points {
   list-style: none;
   display: flex;
@@ -449,16 +443,6 @@ svg {
   max-width: 355px;
   margin: auto 0;
 }
-.entry-badge {
-  font-size: 9px;
-  color: var(--color-secondary);
-  font-weight: 650;
-  letter-spacing: 1.2px;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 23px;
-}
 .signin-box h2 {
   font-size: 34px;
   letter-spacing: -1.1px;
@@ -472,9 +456,6 @@ svg {
   margin-top: 14px;
   border-radius: 3px;
   background: var(--color-accent);
-}
-.entry-badge svg {
-  color: var(--color-accent-text);
 }
 .signin-box > .muted {
   margin-bottom: 34px;
@@ -1419,9 +1400,6 @@ footer {
     padding-bottom: clamp(12px, 3vh, 28px);
     /* Only the opened "Forgot password?" form can overflow, and then just this panel scrolls. */
     overflow-y: auto;
-  }
-  .entry-badge {
-    margin-bottom: clamp(10px, 2.5vh, 23px);
   }
   .signin-box h2 {
     font-size: clamp(26px, 5vh, 34px);
