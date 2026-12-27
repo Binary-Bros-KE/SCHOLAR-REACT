@@ -659,6 +659,16 @@ export default function App() {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
+      {/* On phones the open menu covers the page; tapping beside it closes it. */}
+      {menu && (
+        <button
+          type="button"
+          className="sidebar-backdrop"
+          aria-label="Close navigation"
+          tabIndex={-1}
+          onClick={() => setMenu(false)}
+        />
+      )}
       <aside
         id="institution-sidebar"
         className={menu ? "sidebar open" : "sidebar"}
