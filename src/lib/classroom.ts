@@ -41,6 +41,8 @@ export type Quiz = {
   questionCount: number;
   opensAt: string | null;
   dueAt: string | null;
+  // Minutes a student has from pressing Start; null for no limit.
+  timeLimitMinutes: number | null;
   status: "draft" | "published" | "closed";
   resultsReleased: boolean;
   isOpen: boolean;
@@ -62,7 +64,13 @@ export type Overview = {
   attendance: { attended: number; recorded: number };
 };
 // The student's view: their cohorts, lessons with their own attendance, quizzes and results.
-export type StudentQuiz = Quiz & { submissionStatus: "submitted" | "marked" | null; submittedAt: string | null; score: number | null; percent: number | null };
+export type StudentQuiz = Quiz & {
+  submissionStatus: "submitted" | "marked" | null;
+  submittedAt: string | null;
+  startedAt: string | null;
+  score: number | null;
+  percent: number | null;
+};
 export type Learning = {
   student: { name: string; admissionNumber: string };
   today: string;

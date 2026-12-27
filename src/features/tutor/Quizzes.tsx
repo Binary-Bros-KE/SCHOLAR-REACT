@@ -25,6 +25,7 @@ type Submission = {
   score: number | null;
   percent: number | null;
   submittedAt: string;
+  startedAt: string | null;
   version: number;
 };
 type QuizView = { quiz: Quiz & { questions: Question[] }; submissions: Submission[]; waiting: { id: string; name: string; admissionNumber: string }[] };
@@ -36,7 +37,13 @@ type Draft = {
   instructions: string;
   opensAt: string;
   dueAt: string;
+  timeLimit: string;
   questions: Question[];
+};
+// Minutes and seconds between starting and submitting a timed quiz.
+const taken = (from: string, to: string) => {
+  const seconds = Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 1000));
+  return `${Math.floor(seconds / 60)} min ${String(seconds % 60).padStart(2, "0")} s`;
 };
 export const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const STATUS_LABELS = { draft: "Draft", published: "Open", closed: "Closed" };
@@ -84,7 +91,7 @@ export function Quizzes({ choice, csrf, onAccessDenied }: { choice: Choice; csrf
           <h2>Quizzes</h2>
           <button
             disabled={!cohorts.length}
-            onClick={() => setDraft({ cohortId: cohorts[0]?.id ?? "", title: "", instructions: "", opensAt: "", dueAt: "", questions: [blank("choice")] })}
+            onClick={() => setDraft({ cohortId: cohorts[0]?.id ?? "", title: "", instructions: "", opensAt: "", dueAt: "", timeLimit: "", questions: [blank("choice")] })}
           >
             + New quiz
           </button>
@@ -158,6 +165,7 @@ export function Quizzes({ choice, csrf, onAccessDenied }: { choice: Choice; csrf
                 instructions: q.instructions,
                 opensAt: toLocal(q.opensAt),
                 dueAt: toLocal(q.dueAt),
+                timeLimit: q.timeLimitMinutes ? String(q.timeLimitMinutes) : "",
                 questions: q.questions,
               });
             }}
@@ -221,6 +229,7 @@ function QuizBuilder({
         instructions: draft.instructions.trim(),
         opensAt: fromLocal(draft.opensAt),
         dueAt: fromLocal(draft.dueAt),
+        timeLimitMinutes: draft.timeLimit.trim() ? Number(draft.timeLimit) : null,
         questions: draft.questions.map((q) => ({ ...q, prompt: q.prompt.trim(), ...(q.options ? { options: q.options.map((o) => o.trim()) } : {}) })),
       };
       const r = await classroomCommand<{ id: string }>(
@@ -270,6 +279,20 @@ function QuizBuilder({
           <span>Due</span>
           <input type="datetime-local" value={draft.dueAt} min={draft.opensAt || undefined} onChange={(e) => onChange({ ...draft, dueAt: e.target.value })} />
           <small className="text-secondary">Leave empty for no deadline.</small>
+        </label>
+        <label>
+          <span>Time limit (minutes)</span>
+          <input
+            type="number"
+            min={1}
+            max={600}
+            step={1}
+            inputMode="numeric"
+            value={draft.timeLimit}
+            placeholder="No limit"
+            onChange={(e) => onChange({ ...draft, timeLimit: e.target.value })}
+          />
+          <small className="text-secondary">The clock starts when a student presses Start and keeps running if they close the page.</small>
         </label>
         <label className="classroom-wide">
           <span>Instructions</span>
@@ -467,6 +490,7 @@ function QuizDetail({
           {q && (
             <p className="text-secondary">
               {q.cohortName} · {count(q.questions.length, "question")} · {count(q.totalPoints, "point")} · {q.dueAt ? `due ${when(q.dueAt)}` : "no deadline"}
+              {q.timeLimitMinutes ? ` · ${q.timeLimitMinutes} min limit` : ""}
             </p>
           )}
         </div>
@@ -530,6 +554,7 @@ function QuizDetail({
                   <tr>
                     <th>Student</th>
                     <th>Submitted</th>
+                    {q.timeLimitMinutes ? <th>Time taken</th> : null}
                     <th>Score</th>
                     <th>
                       <span className="sr-only">Actions</span>
@@ -544,6 +569,7 @@ function QuizDetail({
                         <span>{s.admissionNumber}</span>
                       </td>
                       <td data-label="Submitted">{when(s.submittedAt)}</td>
+                      {q.timeLimitMinutes ? <td data-label="Time taken">{s.startedAt ? taken(s.startedAt, s.submittedAt) : "—"}</td> : null}
                       <td data-label="Score">
                         {s.status === "marked" ? (
                           `${s.score}/${q.totalPoints} · ${s.percent}%`

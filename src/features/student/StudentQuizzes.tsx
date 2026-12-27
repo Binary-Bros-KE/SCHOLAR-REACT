@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { errorMessage, type Choice } from "../../lib/api";
 import { notify } from "../../lib/notifications";
 import { useConfirm } from "../../components/ConfirmationProvider";
@@ -18,12 +18,20 @@ type Taking = {
     score?: number;
     percent?: number;
   } | null;
+  // A timed quiz's clock, once the student has pressed Start.
+  attempt: { startedAt: string; endsAt: string } | null;
 };
 type Answer = number | boolean | string;
+
+// A timed quiz started and left until its time ran out can no longer be answered.
+const timeUp = (q: StudentQuiz) => Boolean(q.startedAt && q.timeLimitMinutes && Date.parse(q.startedAt) + (q.timeLimitMinutes + 2) * 60000 < Date.now());
+const available = (q: StudentQuiz) => q.isOpen && !timeUp(q);
 
 function state(q: StudentQuiz) {
   if (q.submissionStatus === "marked" && q.score !== null) return { label: `${q.percent}%`, tone: "green" as const };
   if (q.submissionStatus) return { label: q.submissionStatus === "marked" ? "Marked" : "Submitted", tone: "blue" as const };
+  if (timeUp(q)) return { label: "Time up", tone: "red" as const };
+  if (q.isOpen && q.startedAt) return { label: "In progress", tone: "orange" as const };
   if (q.isOpen) return { label: "To do", tone: "orange" as const };
   if (q.status === "published" && q.opensAt && new Date(q.opensAt) > new Date()) return { label: "Opens soon", tone: "slate" as const };
   return { label: "Missed", tone: "red" as const };
@@ -37,9 +45,9 @@ export function StudentQuizzes({ choice, csrf, onAccessDenied }: { choice: Choic
   useDialog(ref, Boolean(open));
   if (error) return <p role="alert">{error}</p>;
   if (!data) return <p role="status">Loading quizzes…</p>;
-  const todo = data.quizzes.filter((q) => q.isOpen && !q.submissionStatus),
+  const todo = data.quizzes.filter((q) => available(q) && !q.submissionStatus),
     done = data.quizzes.filter((q) => q.submissionStatus),
-    other = data.quizzes.filter((q) => !q.submissionStatus && !q.isOpen);
+    other = data.quizzes.filter((q) => !q.submissionStatus && !available(q));
   const marked = done.filter((q) => q.percent !== null);
   const average = marked.length ? Math.round(marked.reduce((n, q) => n + q.percent!, 0) / marked.length) : null;
   const card = (q: StudentQuiz) => {
@@ -50,14 +58,15 @@ export function StudentQuizzes({ choice, csrf, onAccessDenied }: { choice: Choic
           <strong>{q.title}</strong>
           <span className="text-secondary">
             {q.cohortName} · {count(q.questionCount, "question")} · {count(q.totalPoints, "point")}
+            {q.timeLimitMinutes ? ` · ${q.timeLimitMinutes} min` : ""}
           </span>
           <span className="text-secondary">{q.submittedAt ? `Submitted ${when(q.submittedAt)}` : q.dueAt ? `Due ${when(q.dueAt)}` : "No deadline"}</span>
         </div>
         <span className="status-badge" style={toneStyle(s.tone)}>
           {s.label}
         </span>
-        <button className={q.isOpen && !q.submissionStatus ? "" : "secondary"} onClick={() => setOpen(q.id)}>
-          {q.isOpen && !q.submissionStatus ? "Start" : "View"}
+        <button className={available(q) && !q.submissionStatus ? "" : "secondary"} onClick={() => setOpen(q.id)}>
+          {available(q) && !q.submissionStatus ? (q.startedAt ? "Continue" : "Start") : "View"}
         </button>
       </li>
     );
@@ -121,10 +130,25 @@ function TakeQuiz({ choice, csrf, id, onClose, onSubmitted }: { choice: Choice; 
   const [answers, setAnswers] = useState<Record<string, Answer>>({}),
     [busy, setBusy] = useState(false),
     [formError, setFormError] = useState("");
-  async function submit() {
+  const left = useTimeLeft(data?.submission ? null : (data?.attempt?.endsAt ?? null));
+  async function start() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await classroomCommand(choice, csrf, { action: "quiz.start", input: { quizId: id } });
+      setRevision((n) => n + 1);
+    } catch (e) {
+      notify.error(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  // When time runs out the answers so far are sent without asking.
+  async function submit(timeUp = false) {
     if (!data || busy) return;
     const missing = data.quiz.questions.filter((q) => answers[q.id] === undefined || answers[q.id] === "").length;
     if (
+      !timeUp &&
       !(await confirm({
         title: "Submit your answers?",
         message: missing ? `${missing} question${missing === 1 ? " is" : "s are"} unanswered. You can't change answers after submitting.` : "You can't change answers after submitting.",
@@ -136,7 +160,10 @@ function TakeQuiz({ choice, csrf, id, onClose, onSubmitted }: { choice: Choice; 
     setFormError("");
     try {
       const r = await classroomCommand<{ status: string }>(choice, csrf, { action: "quiz.submit", input: { quizId: id, answers } });
-      notify.success(r.status === "marked" ? "Submitted. Your result shows once your tutor releases it." : "Submitted. Your tutor will mark the written answers.");
+      notify.success(
+        (timeUp ? "Time's up. Your answers were submitted. " : "Submitted. ") +
+          (r.status === "marked" ? "Your result shows once your tutor releases it." : "Your tutor will mark the written answers."),
+      );
       onSubmitted();
       setRevision((n) => n + 1);
     } catch (e) {
@@ -145,9 +172,16 @@ function TakeQuiz({ choice, csrf, id, onClose, onSubmitted }: { choice: Choice; 
       setBusy(false);
     }
   }
+  const submitRef = useRef(submit);
+  submitRef.current = submit;
+  useEffect(() => {
+    if (left === 0) void submitRef.current(true);
+  }, [left]);
   const quiz = data?.quiz,
     sub = data?.submission;
-  const taking = Boolean(quiz?.isOpen && !sub);
+  const timed = Boolean(quiz?.timeLimitMinutes);
+  const waiting = Boolean(quiz?.isOpen && !sub && timed && !data?.attempt);
+  const taking = Boolean(quiz?.isOpen && !sub && (!timed || data?.attempt) && left !== 0);
   return (
     <div className="classroom-dialog-body">
       <header className="course-dialog-header">
@@ -155,10 +189,17 @@ function TakeQuiz({ choice, csrf, id, onClose, onSubmitted }: { choice: Choice; 
           <h2>{quiz?.title ?? "Quiz"}</h2>
           {quiz && (
             <p className="text-secondary">
-              {count(quiz.questions.length, "question")} · {count(quiz.totalPoints, "point")}{quiz.dueAt ? ` · due ${when(quiz.dueAt)}` : ""}
+              {count(quiz.questionCount, "question")} · {count(quiz.totalPoints, "point")}
+              {quiz.timeLimitMinutes ? ` · ${quiz.timeLimitMinutes} min limit` : ""}
+              {quiz.dueAt ? ` · due ${when(quiz.dueAt)}` : ""}
             </p>
           )}
         </div>
+        {taking && left !== null && (
+          <span className={"classroom-timer" + (left <= 60 ? " is-ending" : "")} role="timer" aria-label="Time left">
+            {clock(left)}
+          </span>
+        )}
         <button type="button" className="text-button" aria-label="Close" onClick={onClose}>
           ✕
         </button>
@@ -184,6 +225,17 @@ function TakeQuiz({ choice, csrf, id, onClose, onSubmitted }: { choice: Choice; 
                   Submitted {when(sub.submittedAt)}. {sub.status === "marked" ? "Your result shows once your tutor releases it." : "Your tutor is marking it."}
                 </span>
               )}
+            </div>
+          )}
+          {waiting && (
+            <div className="classroom-notice classroom-start">
+              <p>
+                You have <strong>{quiz.timeLimitMinutes} minutes</strong> from when you press Start. The clock keeps running if you close this window, and your answers are
+                sent automatically when time runs out.
+              </p>
+              <button type="button" disabled={busy} onClick={() => void start()}>
+                {busy ? "Starting…" : "Start quiz"}
+              </button>
             </div>
           )}
           {!sub && !quiz.isOpen && <p className="classroom-notice">{quiz.status === "closed" || (quiz.dueAt && new Date(quiz.dueAt) < new Date()) ? "This quiz is closed." : "This quiz isn't open yet."}</p>}
@@ -266,3 +318,17 @@ function TakeQuiz({ choice, csrf, id, onClose, onSubmitted }: { choice: Choice; 
     </div>
   );
 }
+
+// Seconds until `endsAt`, ticking every second; null when there is no clock.
+function useTimeLeft(endsAt: string | null) {
+  const seconds = () => (endsAt ? Math.max(0, Math.ceil((Date.parse(endsAt) - Date.now()) / 1000)) : null);
+  const [left, setLeft] = useState(seconds);
+  useEffect(() => {
+    setLeft(seconds());
+    if (!endsAt) return;
+    const timer = setInterval(() => setLeft(seconds()), 1000);
+    return () => clearInterval(timer);
+  }, [endsAt]);
+  return left;
+}
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;

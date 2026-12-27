@@ -987,3 +987,29 @@
 .students-table .student-cell span span {
   font-size: 12px;
 }
+/* Timed quizzes: the start panel and the countdown in the quiz header. */
+.classroom-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.classroom-start p {
+  margin: 0;
+  flex: 1 1 260px;
+}
+.classroom-timer {
+  margin-left: auto;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.classroom-timer.is-ending {
+  background: var(--color-danger-soft, var(--color-warning-soft));
+  color: var(--color-danger-text);
+}
