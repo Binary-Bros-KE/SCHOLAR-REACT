@@ -980,3 +980,10 @@
   min-width: 200px;
   max-width: 100%;
 }
+/* Students directory: the name cell keeps its normal size inside the phone cards. */
+.students-table .student-cell span:not(.small-avatar) {
+  font-size: inherit;
+}
+.students-table .student-cell span span {
+  font-size: 12px;
+}

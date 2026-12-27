@@ -192,7 +192,7 @@ export function StudentsDirectory({
           </div>
         ) : (
           <div className="table-scroll">
-            <table className="application-table">
+            <table className="application-table classroom-table students-table">
               <thead>
                 <tr>
                   <th>Student</th>
@@ -218,11 +218,11 @@ export function StudentsDirectory({
                         </span>
                       </span>
                     </td>
-                    <td className="admission-number">{r.payload.admissionNumber ?? "—"}</td>
-                    <td>{r.admission?.course.name ?? "—"}</td>
-                    <td>{r.admission?.phone ?? "—"}</td>
-                    <td>{day(r.admission?.admissionDate ?? r.admitted_at) || "—"}</td>
-                    <td>
+                    <td className="admission-number" data-label="Admission no.">{r.payload.admissionNumber ?? "—"}</td>
+                    <td data-label="Course">{r.admission?.course.name ?? "—"}</td>
+                    <td data-label="Phone">{r.admission?.phone ?? "—"}</td>
+                    <td data-label="Admitted">{day(r.admission?.admissionDate ?? r.admitted_at) || "—"}</td>
+                    <td data-label="Status">
                       <StatusBadge active={isActive(r.payload)} />
                     </td>
                     <td>
