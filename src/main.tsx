@@ -4,6 +4,7 @@ import { PublicApplication } from "./features/PublicApplication";
 import { VerifyCertificate } from "./features/VerifyCertificate";
 import { ScholarToaster } from "./components/ScholarToaster";
 import { ConfirmationProvider } from "./components/ConfirmationProvider";
+import { InstallButton } from "./components/InstallButton";
 import "./styles.css";
 import "./applications.css";
 import "./classroom.css";
@@ -20,7 +21,10 @@ createRoot(document.getElementById("root")!).render(
     ) : verifyRoute ? (
       <VerifyCertificate slug={verifyRoute[1]} />
     ) : (
-      <App />
+      <>
+        <App />
+        <InstallButton />
+      </>
     )}
     <ScholarToaster />
   </ConfirmationProvider>,
