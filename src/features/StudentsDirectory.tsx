@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { StudentDocuments } from "./StudentDocuments";
+import { MessageButton, MessageModal, type MessageTarget } from "./MessageModal";
 import { request, errorMessage, ApiError, type Choice } from "../lib/api";
 import { StatCard, StatCards } from "../components/Card";
 import { toneStyle } from "../lib/tones";
@@ -89,7 +90,8 @@ export function StudentsDirectory({
     [query, setQuery] = useState(""),
     [filter, setFilter] = useState<Filter>("all"),
     [offset, setOffset] = useState(0),
-    [selected, setSelected] = useState<string | null>(null);
+    [selected, setSelected] = useState<string | null>(null),
+    [messaging, setMessaging] = useState<MessageTarget | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const q = new URLSearchParams({
     schoolId: choice.schoolId,
@@ -229,6 +231,7 @@ export function StudentsDirectory({
                       <button className="secondary" onClick={() => setSelected(r.id)}>
                         View
                       </button>
+                      <MessageButton name={name(r.payload)} onClick={() => setMessaging({ type: "student", id: r.id, name: name(r.payload) })} />
                     </td>
                   </tr>
                 ))}
@@ -258,6 +261,7 @@ export function StudentsDirectory({
       >
         {selected && <StudentDetails key={selected} id={selected} q={q} csrf={csrf} onClose={() => setSelected(null)} />}
       </dialog>
+      <MessageModal choice={choice} csrf={csrf} target={messaging} onClose={() => setMessaging(null)} />
     </div>
   );
 }

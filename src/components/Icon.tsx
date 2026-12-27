@@ -176,6 +176,15 @@ export function Icon({
       </>
     ),
     pencil: <path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5zM15 5l4 4" />,
+    // A paper plane: send a message.
+    send: <path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" />,
+    // A chat bubble with its tail at the bottom left, for WhatsApp.
+    chat: (
+      <>
+        <path d="M3 21l1.7-4.9A8.5 8.5 0 1 1 8 19.5z" />
+        <path d="M9 10.5h.01M12.5 10.5h.01M16 10.5h.01" />
+      </>
+    ),
   };
   return (
     <svg

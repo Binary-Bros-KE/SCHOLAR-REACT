@@ -6,6 +6,7 @@ import {
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { request, errorMessage, ApiError, type Choice } from "../lib/api";
 import { notify } from "../lib/notifications";
+import { MessageButton, MessageModal, type MessageTarget } from "./MessageModal";
 import { StatCard, StatCards } from "../components/Card";
 import { toneStyle, type Tone } from "../lib/tones";
 import { kesMinorOrZero } from "../lib/courses";
@@ -97,7 +98,8 @@ export function Applications({
     [filter, setFilter] = useState<Filter>("all"),
     [offset, setOffset] = useState(0),
     [revision, setRevision] = useState(0),
-    [selected, setSelected] = useState<string | null>(null);
+    [selected, setSelected] = useState<string | null>(null),
+    [messaging, setMessaging] = useState<MessageTarget | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const q = new URLSearchParams({
     schoolId: choice.schoolId,
@@ -280,6 +282,7 @@ export function Applications({
                       >
                         Open
                       </button>
+                      <MessageButton name={fullName(a)} onClick={() => setMessaging({ type: "application", id: a.id, name: fullName(a) })} />
                     </td>
                   </tr>
                 ))}
@@ -329,6 +332,7 @@ export function Applications({
           />
         )}
       </dialog>
+      <MessageModal choice={choice} csrf={csrf} target={messaging} onClose={() => setMessaging(null)} />
     </div>
   );
 }

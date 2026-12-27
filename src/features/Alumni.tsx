@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { request, errorMessage, type Choice } from "../lib/api";
 import { notify } from "../lib/notifications";
+import { MessageButton, MessageModal, type MessageTarget } from "./MessageModal";
 import { StatCard, StatCards } from "../components/Card";
 import { toneStyle } from "../lib/tones";
 import { contextQuery } from "../lib/staff";
@@ -29,7 +30,8 @@ export function Alumni({ choice, csrf, onAccessDenied }: { choice: Choice; csrf:
     [status, setStatus] = useState<Filter>("graduated"),
     [offset, setOffset] = useState(0),
     [revision, setRevision] = useState(0),
-    [viewing, setViewing] = useState<string | null>(null);
+    [viewing, setViewing] = useState<string | null>(null),
+    [messaging, setMessaging] = useState<MessageTarget | null>(null);
   const { data, error } = useLoad<Result>(choice, "/web/alumni", { search: query, status, offset: String(offset) }, revision, onAccessDenied);
   const ref = useRef<HTMLDialogElement>(null);
   useDialog(ref, Boolean(viewing));
@@ -142,6 +144,7 @@ export function Alumni({ choice, csrf, onAccessDenied }: { choice: Choice; csrf:
                       <button className="secondary" onClick={() => setViewing(g.id)}>
                         Certificate
                       </button>
+                      <MessageButton name={g.payload.studentName} onClick={() => setMessaging({ type: "graduate", id: g.id, name: g.payload.studentName })} />
                     </td>
                   </tr>
                 ))}
@@ -172,6 +175,7 @@ export function Alumni({ choice, csrf, onAccessDenied }: { choice: Choice; csrf:
           />
         )}
       </dialog>
+      <MessageModal choice={choice} csrf={csrf} target={messaging} onClose={() => setMessaging(null)} />
     </div>
   );
 }
