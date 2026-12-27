@@ -1270,6 +1270,18 @@ th:last-child {
   place-items: center;
   font-size: 9px;
 }
+img.small-avatar {
+  object-fit: cover;
+}
+/* The student's own profile photo at the top of their record. */
+.student-detail-photo {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--on-tone);
+}
 .badge {
   padding: 4px 9px;
   background: var(--color-primary-soft);

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { StudentDocuments } from "./StudentDocuments";
 import { MessageButton, MessageModal, type MessageTarget } from "./MessageModal";
-import { request, errorMessage, ApiError, type Choice } from "../lib/api";
+import { request, errorMessage, ApiError, apiUrl, type Choice } from "../lib/api";
 import { StatCard, StatCards } from "../components/Card";
 import { toneStyle } from "../lib/tones";
 import { formatKES } from "../domain/finance.js";
@@ -29,7 +29,8 @@ type Admission = {
   emergencyContact: { firstName: string; lastName: string; relation: string; phone: string };
   course: { id: string; name: string; duration: string; feeMinor: number };
 };
-type Row = { id: string; payload: StudentPayload; admission: Admission | null; admitted_at: string | null };
+// photo: whether the student has set a profile photo in their own Settings.
+type Row = { id: string; payload: StudentPayload; admission: Admission | null; admitted_at: string | null; photo: boolean };
 type Result = {
   rows: Row[];
   hasMore: boolean;
@@ -55,6 +56,7 @@ type Detail = {
   }[];
   // The student's sign-in; canReset is false when the same login also works as staff.
   login: { email: string; canReset: boolean } | null;
+  photo: string | null;
 };
 const FILTERS = [
   ["all", "All"],
@@ -215,7 +217,11 @@ export function StudentsDirectory({
                   <tr key={r.id}>
                     <td>
                       <span className="student-cell">
-                        <span className="small-avatar">{initials(r.payload)}</span>
+                        {r.photo ? (
+                          <img className="small-avatar" src={apiUrl("/web/student-directory/photo?" + q + "&" + new URLSearchParams({ id: r.id }))} alt="" loading="lazy" />
+                        ) : (
+                          <span className="small-avatar">{initials(r.payload)}</span>
+                        )}
                         <span>
                           <strong>{name(r.payload)}</strong>
                           <span>{r.admission?.email ?? ""}</span>
@@ -310,6 +316,7 @@ function StudentDetails({ id, q, csrf, onClose }: { id: string; q: string; csrf:
   return (
     <div className="application-detail">
       <header className="application-detail-banner" style={toneStyle(active ? "green" : "slate")}>
+        {detail.photo && <img className="student-detail-photo" src={detail.photo} alt={name(p)} />}
         <div>
           <span className="application-detail-status">{active ? "Active" : "Archived"}</span>
           <h2>{name(p)}</h2>
