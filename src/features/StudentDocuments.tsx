@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { request, errorMessage } from "../lib/api";
+import { request, errorMessage, apiUrl } from "../lib/api";
 import { notify } from "../lib/notifications";
 import { useConfirm } from "../components/ConfirmationProvider";
 import { fileBase64 } from "../lib/photo";
@@ -53,7 +53,7 @@ export function StudentDocuments({ studentId, q, csrf }: { studentId: string; q:
   async function open(d: Doc) {
     try {
       // Fetched with the session, then shown from memory, so the file never sits at a shareable URL.
-      const r = await fetch("/web/student-documents/file?" + q + "&" + new URLSearchParams({ id: d.id }), { credentials: "same-origin" });
+      const r = await fetch(apiUrl("/web/student-documents/file?" + q + "&" + new URLSearchParams({ id: d.id })), { credentials: "include" });
       if (!r.ok) throw new Error();
       const url = URL.createObjectURL(await r.blob());
       const w = window.open(url, "_blank", "noopener");
