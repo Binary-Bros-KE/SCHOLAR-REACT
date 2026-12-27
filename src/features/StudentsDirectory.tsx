@@ -53,6 +53,8 @@ type Detail = {
     cancelReason: string | null;
     receiptNumber: string | null;
   }[];
+  // The student's sign-in; canReset is false when the same login also works as staff.
+  login: { email: string; canReset: boolean } | null;
 };
 const FILTERS = [
   ["all", "All"],
@@ -425,6 +427,67 @@ function StudentDetails({ id, q, csrf, onClose }: { id: string; q: string; csrf:
         )}
       </section>
       <StudentDocuments studentId={id} q={q} csrf={csrf} />
+      <StudentPassword studentId={id} q={q} csrf={csrf} login={detail.login} />
     </div>
+  );
+}
+
+// For a student who can't use the emailed reset code (no inbox access, a quiz waiting): the
+// administrator sets a new password and tells the student. Their other devices are signed out.
+function StudentPassword({ studentId, q, csrf, login }: { studentId: string; q: string; csrf: string; login: Detail["login"] }) {
+  const [password, setPassword] = useState(""),
+    [confirm, setConfirm] = useState(""),
+    [busy, setBusy] = useState(false),
+    [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  async function reset(e: FormEvent) {
+    e.preventDefault();
+    if (password.length < 5) return setMessage({ ok: false, text: "The password must be at least 5 characters." });
+    if (password !== confirm) return setMessage({ ok: false, text: "The passwords do not match." });
+    setBusy(true);
+    setMessage(null);
+    try {
+      await request("/web/student-directory/password?" + q, { method: "POST", csrf, body: { studentId, password } });
+      setPassword("");
+      setConfirm("");
+      setMessage({ ok: true, text: `Password reset. ${login?.email} now signs in with the new password; other devices were signed out.` });
+    } catch (error) {
+      setMessage({ ok: false, text: errorMessage(error) });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="application-review-section student-password">
+      <h3>Reset password</h3>
+      {!login ? (
+        <p className="text-secondary">This student has no sign-in yet.</p>
+      ) : !login.canReset ? (
+        <p className="text-secondary">
+          {login.email} also signs in as staff. Change this password from Employees.
+        </p>
+      ) : (
+        <form onSubmit={(e) => void reset(e)}>
+          <p className="text-secondary">
+            Signs in as <strong>{login.email}</strong>. Set a new password if they can't reset it by email.
+          </p>
+          <div className="form-grid">
+            <label>
+              New password
+              <input type="password" autoComplete="new-password" minLength={5} maxLength={200} required value={password} onChange={(e) => setPassword(e.target.value)} />
+            </label>
+            <label>
+              Confirm password
+              <input type="password" autoComplete="new-password" minLength={5} maxLength={200} required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            </label>
+          </div>
+          {message && (
+            <p className={message.ok ? "application-note is-admitted" : "alert"} role={message.ok ? "status" : "alert"}>
+              {message.text}
+            </p>
+          )}
+          <button disabled={busy}>{busy ? "Resetting…" : "Reset password"}</button>
+        </form>
+      )}
+    </section>
   );
 }

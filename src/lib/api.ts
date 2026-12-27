@@ -119,6 +119,8 @@ export const errorMessage = (error: unknown) =>
         INVALID_SIGN_IN_IMAGE: "Choose a JPEG, PNG or WebP photo.",
         SIGN_IN_IMAGE_TOO_LARGE: "This photo is too large even after resizing. Choose a smaller photo.",
         INVALID_COURSE_IMAGE: "Choose a JPEG, PNG or WebP photo for the cover.",
+        STUDENT_LOGIN_NOT_FOUND: "This student has no sign-in yet.",
+        STUDENT_LOGIN_IS_STAFF: "This login also works as staff. Change its password from Employees.",
         COURSE_IMAGE_TOO_LARGE: "This cover photo is too large even after resizing. Choose a smaller photo.",
         STALE_APPEARANCE:
           "The school theme changed. Reload the saved theme and try again.",
