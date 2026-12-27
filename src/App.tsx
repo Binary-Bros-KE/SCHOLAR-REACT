@@ -60,6 +60,7 @@ import React, {
   useState,
   useLayoutEffect,
   useCallback,
+  useMemo,
 } from "react";
 import {
   ApiError,
@@ -145,8 +146,11 @@ export default function App() {
       setPreview(theme && choice ? { schoolId: choice.schoolId, theme } : null),
     [choice?.schoolId],
   );
-  // Before sign-in the school is unknown, so reuse this device's last school theme.
-  const [lastTheme] = useState(rememberedTheme);
+  // Before sign-in the school is unknown, so reuse this device's last school theme (and photo).
+  // Re-read whenever the sign-in state changes: signing out lands here after they were saved.
+  const signedIn = !!session?.authenticated;
+  const lastTheme = useMemo(rememberedTheme, [signedIn, activeSchool]);
+  const lastPhoto = useMemo(rememberedSignInPhoto, [signedIn, activeSchool]);
   const savedTheme =
     schoolTheme && schoolTheme.schoolId === activeSchool
       ? schoolTheme.record.theme
@@ -156,7 +160,7 @@ export default function App() {
   const currentTheme =
     preview && preview.schoolId === activeSchool
       ? preview.theme
-      : (savedTheme ?? (activeSchool ? DEFAULT_THEME : lastTheme));
+      : (savedTheme ?? lastTheme); // until the school's own theme loads, keep this device's last one (no flash)
   useLayoutEffect(() => applyTheme(currentTheme), [currentTheme]);
   useEffect(() => {
     if (savedTheme) rememberTheme(savedTheme);
@@ -173,7 +177,7 @@ export default function App() {
       ? knownPhoto === null
         ? null
         : { school: activeSchool, version: knownPhoto }
-      : rememberedSignInPhoto(); // read now: signing out returns here after it was saved
+      : lastPhoto;
   useEffect(() => {
     if (knownPhoto !== undefined && activeSchool)
       rememberSignInPhoto(knownPhoto === null ? null : { school: activeSchool, version: knownPhoto });
