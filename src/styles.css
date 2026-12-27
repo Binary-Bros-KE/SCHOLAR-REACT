@@ -3187,3 +3187,16 @@ textarea:focus-visible {
   }
 }
 
+/* Installed app: a grey line under the (white) window title bar, separating it from the app. */
+@media (display-mode: standalone) {
+  body:before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: 2px;
+    background: color-mix(in srgb, var(--color-border) 70%, var(--color-text));
+    z-index: 2000;
+    pointer-events: none;
+  }
+}
+
