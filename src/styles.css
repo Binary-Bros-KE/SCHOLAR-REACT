@@ -323,8 +323,6 @@ svg {
 .entry-story {
   position: relative;
   overflow: hidden;
-  margin: 14px 0 14px 14px;
-  border-radius: 22px;
   background: var(--color-sidebar);
   color: var(--color-sidebar-text);
   padding: 28px;
