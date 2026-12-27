@@ -726,15 +726,16 @@ svg {
 .sidebar nav section {
   margin-bottom: 16px;
 }
+/* Menu items sit indented under their category label; the line and its nodes run beside them. */
 .sidebar-nav-links {
   position: relative;
-  padding-left: 14px;
+  padding-left: 20px;
   transition: padding-left 260ms ease;
 }
 .sidebar-nav-links::before {
   content: "";
   position: absolute;
-  left: 6px;
+  left: 10px;
   top: 17px;
   bottom: 17px;
   width: 1px;
@@ -757,11 +758,11 @@ svg {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
   background: transparent;
   color: var(--color-sidebar-muted);
-  padding: 7px 9px;
+  padding: 7px 8px;
   border-radius: 5px;
   font-family: var(--font-body);
   font-size: 13px;
@@ -772,12 +773,12 @@ svg {
 .nav-item::before {
   content: "";
   position: absolute;
-  left: -8px;
+  left: -9.5px;
   top: 50%;
-  width: 7px;
-  height: 7px;
+  width: 4px;
+  height: 4px;
   transform: translate(-50%, -50%);
-  border: 2px solid var(--color-sidebar-line);
+  border: 1.5px solid var(--color-sidebar-line);
   border-radius: 50%;
   background: var(--color-sidebar);
   pointer-events: none;
