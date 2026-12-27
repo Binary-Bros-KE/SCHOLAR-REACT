@@ -77,6 +77,7 @@ import {
 import { Icon } from "./components/Icon";
 import { clearNotifications } from "./lib/notifications";
 import { Brand, BrandMark, setSchoolBrand } from "./components/Brand";
+import { disablePush } from "./lib/push";
 import { SignInStory } from "./components/SignInStory";
 const pretty = (s: string) =>
   s.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -123,6 +124,19 @@ export default function App() {
       /* Browser privacy settings may disable preference storage. */
     }
   }
+  // A tapped push notification opens its page: ?open= when the app was closed, a message when open.
+  const [pushPage, setPushPage] = useState(() => new URLSearchParams(location.search).get("open"));
+  useEffect(() => {
+    const opened = (e: MessageEvent) => e.data?.type === "open" && setPushPage(String(e.data.page));
+    navigator.serviceWorker?.addEventListener("message", opened);
+    return () => navigator.serviceWorker?.removeEventListener("message", opened);
+  }, []);
+  useEffect(() => {
+    if (!pushPage || !tabStorageKey) return;
+    setPage(pushPage);
+    setPushPage(null);
+    if (location.search) history.replaceState(null, "", location.pathname + location.hash);
+  }, [pushPage, tabStorageKey]);
   const [setupDestination, setSetupDestination] =
     useState<SetupDestination | null>(null);
   const [schoolTheme, setSchoolTheme] = useState<{
@@ -398,6 +412,8 @@ export default function App() {
     ++requestId.current;
     setData(null);
     try {
+      // This device stops getting the person's notifications (e.g. a shared office computer).
+      if (choice && session?.csrfToken) await disablePush(choice, session.csrfToken).catch(() => {});
       await request("/web/auth/logout", {
         method: "POST",
         csrf: session?.csrfToken,

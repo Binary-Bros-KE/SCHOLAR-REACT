@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { request, type Choice } from "../lib/api";
 import { contextQuery } from "../lib/staff";
 import { Icon } from "./Icon";
+import { appleNeedsInstall, enablePush, usePushState } from "../lib/push";
+import { notify } from "../lib/notifications";
 
 // The bell in the top bar: what changed for this person. Checks every minute and when the
 // window regains focus; opening an item marks it read and goes to its page.
@@ -31,9 +33,13 @@ export function NotificationBell({ choice, csrf, pages, onNavigate }: { choice: 
     const timer = setInterval(() => void load(), 60000);
     const focus = () => void load();
     window.addEventListener("focus", focus);
+    // A push that arrives while the app is open refreshes the bell straight away.
+    const pushed = (e: MessageEvent) => e.data?.type === "notification" && void load();
+    navigator.serviceWorker?.addEventListener("message", pushed);
     return () => {
       clearInterval(timer);
       window.removeEventListener("focus", focus);
+      navigator.serviceWorker?.removeEventListener("message", pushed);
     };
   }, [q]);
   useEffect(() => {
@@ -57,6 +63,19 @@ export function NotificationBell({ choice, csrf, pages, onNavigate }: { choice: 
     }
   }
   const unread = data?.unread ?? 0;
+  const push = usePushState(),
+    [turningOn, setTurningOn] = useState(false);
+  async function turnOn() {
+    setTurningOn(true);
+    try {
+      if (await enablePush(choice, csrf)) notify.success("Notifications are on for this device.");
+      else notify.warning("Notifications are blocked. Allow them for this site in your browser settings.");
+    } catch {
+      notify.error("Notifications couldn't be turned on here. Try again later.");
+    } finally {
+      setTurningOn(false);
+    }
+  }
   return (
     <div className="notification-bell" ref={box}>
       <button
@@ -80,7 +99,7 @@ export function NotificationBell({ choice, csrf, pages, onNavigate }: { choice: 
             )}
           </header>
           {!data?.rows.length ? (
-            <p className="text-secondary">Nothing new. Quizzes, results, payments and certificates show here.</p>
+            <p className="text-secondary">Nothing new. Lessons, results, payments and other updates show here.</p>
           ) : (
             <ul>
               {data.rows.map((n) => (
@@ -101,6 +120,22 @@ export function NotificationBell({ choice, csrf, pages, onNavigate }: { choice: 
                 </li>
               ))}
             </ul>
+          )}
+          {push && !push.on && (push.supported || appleNeedsInstall()) && (
+            <footer className="notification-push">
+              {push.supported && push.permission !== "denied" && !appleNeedsInstall() ? (
+                <>
+                  <span>Get these on this device, even when School Desk is closed.</span>
+                  <button type="button" className="primary" disabled={turningOn} onClick={() => void turnOn()}>
+                    {turningOn ? "Turning on…" : "Turn on"}
+                  </button>
+                </>
+              ) : push.permission === "denied" ? (
+                <span>Notifications are blocked for this site. Allow them in your browser settings to get them here.</span>
+              ) : appleNeedsInstall() ? (
+                <span>To get notifications, add School Desk to your Home Screen (Share, then Add to Home Screen).</span>
+              ) : null}
+            </footer>
           )}
         </div>
       )}

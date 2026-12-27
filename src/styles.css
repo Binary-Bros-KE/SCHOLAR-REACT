@@ -3200,3 +3200,36 @@ textarea:focus-visible {
   }
 }
 
+/* Push notifications: the sign-up row in the bell, and the switch in Settings. */
+.notification-push {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--color-primary-soft);
+  color: var(--color-text);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.notification-push span {
+  flex: 1;
+}
+.notification-push .primary {
+  flex-shrink: 0;
+  min-height: 34px;
+  padding: 7px 14px;
+}
+.settings-push {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.settings-push p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  max-width: 560px;
+}
