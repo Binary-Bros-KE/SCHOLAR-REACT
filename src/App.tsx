@@ -76,7 +76,7 @@ import {
 } from "./lib/api";
 import { Icon } from "./components/Icon";
 import { clearNotifications } from "./lib/notifications";
-import { Brand, setSchoolBrand } from "./components/Brand";
+import { Brand, BrandMark, setSchoolBrand } from "./components/Brand";
 import { SignInStory } from "./components/SignInStory";
 const pretty = (s: string) =>
   s.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -442,12 +442,7 @@ export default function App() {
             <Brand />
           </div>
           <div className="signin-box">
-            <span className="paper-margin" aria-hidden="true" />
-            <span className="paper-holes" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </span>
+            <BrandMark className="signin-mark" />
             {schoolName ? (
               <h2 className={schoolName.length > 22 ? "is-long" : ""}>
                 <span className="signin-to">Login to</span> {schoolName}

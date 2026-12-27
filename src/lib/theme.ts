@@ -107,10 +107,7 @@ export function themeTokens(input: Theme) {
   const text = onColor(t.surface),
     backgroundText = onColor(t.background),
     sidebar = mix(t.primary, "#000000", 0.68),
-    sidebarText = onColor(sidebar),
-    // The sign-in form is a sheet of paper: warm cream on light themes, a lifted sheet on dark ones.
-    paper = luminance(t.surface) < 0.2 ? mix(t.surface, "#ffffff", 0.07) : mix(t.surface, "#f5ead2", 0.75),
-    paperText = onColor(paper);
+    sidebarText = onColor(sidebar);
   return {
     "--color-primary": t.primary,
     "--color-on-primary": onColor(t.primary),
@@ -155,11 +152,6 @@ export function themeTokens(input: Theme) {
     "--color-info-soft": mix(t.surface, "#175cd3", 0.08),
     // The School Desk icon has fixed navy and teal colours, so its tile stays white in every theme.
     "--color-logo-tile": "#ffffff",
-    "--color-paper": paper,
-    "--color-paper-text": paperText,
-    "--color-paper-muted": readable(mix(paper, paperText, 0.62), paper),
-    "--color-paper-line": mix(paper, t.primary, 0.13),
-    "--color-paper-rule": mix(paper, paperText, 0.34),
     "--color-shadow": mix(t.primary, "#000000", 0.8) + "22",
     "--color-overlay": mix(t.primary, "#000000", 0.8) + "66",
     "--font-body": FONT_OPTIONS.find((f) => f.id === t.font)!.family,

@@ -38,3 +38,13 @@ export function Brand({ light = false }: { light?: boolean }) {
     </div>
   );
 }
+// Just the school's logo (or School Desk's icon), e.g. the round badge on the sign-in card.
+export function BrandMark({ className = "" }: { className?: string }) {
+  const school = useSchoolBrand(),
+    brand = school?.brand;
+  return (
+    <span className={"brand-mark " + className} aria-hidden="true">
+      <img src={school && brand?.logo ? brandImageUrl(school.school, "logo", brand.version) : "/icon-192.png"} alt="" />
+    </span>
+  );
+}
