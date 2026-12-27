@@ -209,7 +209,7 @@ export function applyTheme(theme: Theme) {
   for (const [key, value] of Object.entries(themeTokens(theme)))
     document.documentElement.style.setProperty(key, value);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", themeTokens(theme)["--color-sidebar"]);
+  if (meta) meta.setAttribute("content", themeTokens(theme)["--color-surface"]);
   document.documentElement.style.colorScheme =
     luminance(theme.surface) < 0.2 ? "dark" : "light";
 }
