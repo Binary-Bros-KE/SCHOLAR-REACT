@@ -119,6 +119,8 @@ export const errorMessage = (error: unknown) =>
         STALE_APPEARANCE:
           "The school theme changed. Reload the saved theme and try again.",
         INVALID_CREDENTIALS: "The email or password is incorrect.",
+        SCHOOL_ADDRESS_REQUIRED:
+          "This email signs in to more than one school. Open your school's own address to sign in.",
         RECOVERY_UNAVAILABLE:
           "This recovery code expired or was already used. Request a new code.",
         SHARED_IDENTITY_RECOVERY_REQUIRES_OPERATOR:
