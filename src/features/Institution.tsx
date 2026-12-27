@@ -40,10 +40,13 @@ export function Institution({
   choice,
   csrf,
   onAccessDenied,
+  onSaved,
 }: {
   choice: Choice;
   csrf: string;
   onAccessDenied: () => void;
+  // Called with the saved profile, so the sidebar and sign-in page pick up a new logo or name.
+  onSaved?: (record: InstitutionRecord) => void;
 }) {
   const [saved, setSaved] = useState<InstitutionRecord | null>(null),
     [draft, setDraft] = useState<Profile | null>(null),
@@ -67,6 +70,7 @@ export function Institution({
     });
     setSaved(r);
     setDraft(r.profile);
+    return r;
   }
   useEffect(() => {
     const c = new AbortController();
@@ -157,7 +161,7 @@ export function Institution({
         signal: AbortSignal.timeout(20000),
       });
       pending.current = null;
-      await load();
+      onSaved?.(await load());
       setNotice("Institution details saved.");
     } catch (e) {
       if (e instanceof ApiError && e.status < 500) pending.current = null;

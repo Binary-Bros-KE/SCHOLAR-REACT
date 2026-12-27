@@ -6,7 +6,9 @@ export type Theme = {
   font: string;
 };
 // signInImage: version of the school's own sign-in photo; null means the default photo.
-export type AppearanceRecord = { version: number; theme: Theme; signInImage?: number | null };
+// brand: the school's name, short name and whether it uploaded a logo/favicon (System > Institution).
+export type SchoolBrand = { version: number; name: string; shortName: string; logo: boolean; favicon: boolean };
+export type AppearanceRecord = { version: number; theme: Theme; signInImage?: number | null; brand?: SchoolBrand | null };
 export const DEFAULT_THEME: Theme = {
   primary: "#003e7c",
   accent: "#00a0ac",
@@ -190,6 +192,23 @@ export function rememberedSignInPhoto(): SignInPhoto {
   try {
     const p = JSON.parse(localStorage.getItem(LAST_PHOTO_KEY) ?? "null");
     if (p && /^[0-9a-f-]{36}$/i.test(p.school) && Number.isSafeInteger(p.version)) return p;
+  } catch {}
+  return null;
+}
+// And the last school's brand (name, logo), so its sign-in page looks like the school.
+const LAST_BRAND_KEY = "scholar:last-brand";
+export type RememberedBrand = { school: string; brand: SchoolBrand } | null;
+export function rememberBrand(value: RememberedBrand) {
+  try {
+    if (value) localStorage.setItem(LAST_BRAND_KEY, JSON.stringify(value));
+    else localStorage.removeItem(LAST_BRAND_KEY);
+  } catch {}
+}
+export function rememberedBrand(): RememberedBrand {
+  try {
+    const r = JSON.parse(localStorage.getItem(LAST_BRAND_KEY) ?? "null");
+    if (r && /^[0-9a-f-]{36}$/i.test(r.school) && r.brand && Number.isSafeInteger(r.brand.version) && typeof r.brand.name === "string")
+      return r;
   } catch {}
   return null;
 }

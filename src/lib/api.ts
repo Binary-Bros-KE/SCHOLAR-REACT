@@ -64,6 +64,8 @@ export const API_URL = apiBase(configuredApi);
 export const apiUrl = (path: string) => API_URL + path;
 // Shipped default for schools that haven't uploaded their own sign-in photo.
 export const DEFAULT_SIGN_IN_PHOTO = "/sign-in/default.jpg";
+export const brandImageUrl = (school: string, kind: "logo" | "favicon", version: number) =>
+  apiUrl("/web/public/brand-image?" + new URLSearchParams({ school, kind, v: String(version) }));
 export const signInPhotoUrl = (photo: { school: string; version: number } | null) =>
   photo
     ? apiUrl("/web/public/sign-in-image?" + new URLSearchParams({ school: photo.school, v: String(photo.version) }))

@@ -278,6 +278,19 @@ svg {
   place-items: center;
   color: var(--color-on-primary);
 }
+/* A school's short name can be long: keep it on one line. Logos keep their shape. */
+.brand-text {
+  min-width: 0;
+}
+.brand-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.brand-icon img {
+  object-fit: contain;
+}
 .brand-caption {
   display: block;
   font: 600 7px var(--font-body);
@@ -502,6 +515,19 @@ svg {
   letter-spacing: -0.4px;
   line-height: 1.15;
   margin-bottom: 10px;
+}
+.signin-box h2.is-long {
+  font-size: 28px;
+}
+.signin-to {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--color-paper-muted);
 }
 .signin-box > .muted {
   color: var(--color-paper-muted);

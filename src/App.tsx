@@ -8,6 +8,9 @@ import {
   rememberedTheme,
   rememberSignInPhoto,
   rememberedSignInPhoto,
+  rememberBrand,
+  rememberedBrand,
+  type RememberedBrand,
   type Theme,
   type AppearanceRecord,
 } from "./lib/theme";
@@ -69,10 +72,11 @@ import {
   type Choice,
   type Session,
   type Workspace,
+  brandImageUrl,
 } from "./lib/api";
 import { Icon } from "./components/Icon";
 import { clearNotifications } from "./lib/notifications";
-import { Brand } from "./components/Brand";
+import { Brand, setSchoolBrand } from "./components/Brand";
 import { SignInStory } from "./components/SignInStory";
 const pretty = (s: string) =>
   s.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -182,6 +186,36 @@ export default function App() {
     if (knownPhoto !== undefined && activeSchool)
       rememberSignInPhoto(knownPhoto === null ? null : { school: activeSchool, version: knownPhoto });
   }, [knownPhoto, activeSchool]);
+  // And the school's brand (name, short name, logo, favicon from System > Institution).
+  const lastBrand = useMemo(rememberedBrand, [signedIn, activeSchool]);
+  const knownBrand =
+    schoolTheme && schoolTheme.schoolId === activeSchool && schoolTheme.record.brand !== undefined
+      ? schoolTheme.record.brand
+      : session?.tenant && session.tenant.id === activeSchool
+        ? (session.tenant.appearance?.brand ?? null)
+        : undefined;
+  const schoolBrand: RememberedBrand =
+    knownBrand !== undefined && activeSchool
+      ? knownBrand
+        ? { school: activeSchool, brand: knownBrand }
+        : null
+      : lastBrand;
+  useLayoutEffect(() => setSchoolBrand(schoolBrand), [schoolBrand]);
+  useEffect(() => {
+    if (knownBrand !== undefined && activeSchool)
+      rememberBrand(knownBrand ? { school: activeSchool, brand: knownBrand } : null);
+  }, [knownBrand, activeSchool]);
+  // The school's favicon replaces School Desk's in the browser tab.
+  const favicon = schoolBrand?.brand.favicon
+    ? brandImageUrl(schoolBrand.school, "favicon", schoolBrand.brand.version)
+    : null;
+  useEffect(() => {
+    document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]').forEach((link) => {
+      link.dataset.default ??= link.getAttribute("href") ?? "";
+      link.href = favicon ?? link.dataset.default;
+    });
+  }, [favicon]);
+  const schoolName = schoolBrand?.brand.name || session?.tenant?.name || "";
   const requestId = useRef(0);
   useEffect(() => {
     if (!choice || !session?.authenticated) return;
@@ -414,7 +448,13 @@ export default function App() {
               <span />
               <span />
             </span>
-            <h2>{session?.tenant ? session.tenant.name : "Welcome back."}</h2>
+            {schoolName ? (
+              <h2 className={schoolName.length > 22 ? "is-long" : ""}>
+                <span className="signin-to">Login to</span> {schoolName}
+              </h2>
+            ) : (
+              <h2>Welcome back.</h2>
+            )}
             <p className="muted">
               Sign in with your institution account to continue.
             </p>
@@ -829,6 +869,25 @@ export default function App() {
                     choice={choice}
                     csrf={session.csrfToken!}
                     onAccessDenied={() => setRefresh((x) => x + 1)}
+                    onSaved={({ version, profile }) =>
+                      setSchoolTheme((prev) =>
+                        prev && prev.schoolId === choice.schoolId
+                          ? {
+                              ...prev,
+                              record: {
+                                ...prev.record,
+                                brand: {
+                                  version,
+                                  name: profile.name,
+                                  shortName: profile.shortName,
+                                  logo: !!profile.logo,
+                                  favicon: !!profile.favicon,
+                                },
+                              },
+                            }
+                          : prev,
+                      )
+                    }
                   />
                 )}
               {page === "Admissions & email" &&
