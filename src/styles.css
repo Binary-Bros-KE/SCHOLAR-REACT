@@ -797,15 +797,15 @@ svg {
   background: var(--color-sidebar-active);
   color: var(--color-on-primary);
 }
-/* The open tab's node is filled, a little larger, and glows. */
+/* The open tab's node is filled, a little larger, and glows in the school's accent color. */
 .nav-item.selected::before {
   width: 6px;
   height: 6px;
-  background: var(--color-sidebar-active-text);
-  border-color: var(--color-sidebar-active-text);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
   box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--color-sidebar-active-text) 22%, transparent),
-    0 0 10px var(--color-sidebar-active-text);
+    0 0 0 3px color-mix(in srgb, var(--color-accent) 30%, transparent),
+    0 0 10px var(--color-accent);
 }
 .nav-item.selected:hover {
   background: var(--color-sidebar-active);
