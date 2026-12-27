@@ -8,6 +8,12 @@ type MyFees = FeeStatementData & {
   paymentMethods: Pick<PaymentMethod, "id" | "name" | "codeLabel" | "code" | "secondaryLabel" | "secondaryCode">[];
 };
 
+// What is left on the first instalment not yet fully paid.
+const nextAmount = (data: FeeStatementData) => {
+  const x = data.instalments.find((i) => i.status !== "paid");
+  return x ? kes((BigInt(x.amountMinor) - BigInt(x.paidMinor)).toString()) : "";
+};
+
 // The student's own fees: course fee, what they have paid, the balance, receipts and where to pay.
 export function StudentFees({ choice, onAccessDenied }: { choice: Choice; onAccessDenied: () => void }) {
   const { data, error } = useLoad<MyFees>(choice, "/web/my-fees", {}, 0, onAccessDenied);
@@ -21,7 +27,14 @@ export function StudentFees({ choice, onAccessDenied }: { choice: Choice; onAcce
     <div className="institution-feature classroom fee-page-print">
       {s && (
         <StatCards label="Fee summary">
-          <StatCard size="compact" tone="blue" icon="book" label="Course fee" value={kes(s.feeMinor)} note={s.course} />
+          <StatCard
+            size="compact"
+            tone="blue"
+            icon="book"
+            label="Course fee"
+            value={kes(s.feeMinor)}
+            note={BigInt(s.discountMinor) > 0n ? `${kes(s.discountMinor)} discount included` : s.course}
+          />
           <StatCard size="compact" tone="green" icon="check" label="Paid" value={kes(s.paidMinor)} note={`${done.length} payment${done.length === 1 ? "" : "s"}`} />
           <StatCard
             size="compact"
@@ -31,7 +44,13 @@ export function StudentFees({ choice, onAccessDenied }: { choice: Choice; onAcce
             value={kes(s.balanceMinor)}
             note={owing ? "Still to pay" : "Fully paid"}
           />
-          <StatCard size="compact" tone="purple" icon="grid" label="Last payment" value={s.lastPaidOn ? feeDay(s.lastPaidOn) : "—"} note={done[0] ? kes(done[0].amountMinor) : "None yet"} />
+          {BigInt(s.overdueMinor) > 0n ? (
+            <StatCard size="compact" tone="red" icon="bell" label="Overdue" value={kes(s.overdueMinor)} note="Past its due date" />
+          ) : s.nextDueOn ? (
+            <StatCard size="compact" tone="purple" icon="bell" label="Next due" value={feeDay(s.nextDueOn)} note={nextAmount(data)} />
+          ) : (
+            <StatCard size="compact" tone="purple" icon="grid" label="Last payment" value={s.lastPaidOn ? feeDay(s.lastPaidOn) : "—"} note={done[0] ? kes(done[0].amountMinor) : "None yet"} />
+          )}
         </StatCards>
       )}
       {owing && where.length > 0 && (

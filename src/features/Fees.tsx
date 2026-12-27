@@ -7,22 +7,34 @@ import { notify } from "../lib/notifications";
 import { kesMinorOrZero } from "../lib/courses";
 import { useDialog, useLoad } from "../lib/classroom";
 import { methodDetails, type PaymentMethod } from "../lib/payment-methods";
-import { FeeStatement, feeDay, feeLabel, feeTone, kes, type FeePayment, type FeeRow, type FeeStatementData } from "../lib/fees";
+import { FeeStatement, feeDay, feeLabel, feeTone, kes, type FeeDiscount, type FeePayment, type FeeRow, type FeeStatementData } from "../lib/fees";
 
 // Finance → Fees: every student's course fee, what they have paid and what is left. Payments
 // recorded here get a receipt and appear in Transactions; a super admin can cancel a mistake.
 type Result = {
   rows: FeeRow[];
   hasMore: boolean;
-  stats: { feeMinor: string; paidMinor: string; balanceMinor: string; owing: number; cleared: number; students: number; monthMinor: string };
+  stats: {
+    feeMinor: string;
+    paidMinor: string;
+    balanceMinor: string;
+    overdueMinor: string;
+    owing: number;
+    overdue: number;
+    cleared: number;
+    students: number;
+    monthMinor: string;
+  };
   today: string;
   canRecord: boolean;
   canCancel: boolean;
+  canDiscount: boolean;
   paymentMethods: PaymentMethod[];
 };
 const FILTERS = [
   ["all", "All"],
   ["owing", "Owing"],
+  ["overdue", "Overdue"],
   ["cleared", "Cleared"],
 ] as const;
 type Filter = (typeof FILTERS)[number][0];
@@ -50,14 +62,14 @@ export function Fees({ choice, csrf, onAccessDenied }: { choice: Choice; csrf: s
     return () => clearTimeout(timer);
   }, [search, query]);
   const stats = data?.stats;
-  const countOf = (key: Filter) => (!stats ? "…" : key === "all" ? stats.students : key === "owing" ? stats.owing : stats.cleared);
+  const countOf = (key: Filter) => (!stats ? "…" : key === "all" ? stats.students : stats[key]);
   const collected = stats && BigInt(stats.feeMinor) > 0n ? Number((BigInt(stats.paidMinor) * 100n) / BigInt(stats.feeMinor)) : null;
   return (
     <div className="institution-feature applications-feature transactions-feature classroom fees-feature">
       <StatCards label="Fee totals">
         <StatCard size="compact" tone="blue" icon="book" label="Total fees" value={stats ? kes(stats.feeMinor) : "—"} note={stats && `${stats.students} students`} />
         <StatCard size="compact" tone="green" icon="check" label="Collected" value={stats ? kes(stats.paidMinor) : "—"} note={collected === null ? "Nothing billed yet" : `${collected}% of fees`} />
-        <StatCard size="compact" tone="orange" icon="refresh" label="Outstanding" value={stats ? kes(stats.balanceMinor) : "—"} note={stats && `${stats.owing} students owing`} />
+        <StatCard size="compact" tone="orange" icon="refresh" label="Outstanding" value={stats ? kes(stats.balanceMinor) : "—"} note={stats && (stats.overdue ? `${stats.owing} owing · ${stats.overdue} overdue (${kes(stats.overdueMinor)})` : `${stats.owing} students owing`)} />
         <StatCard size="compact" tone="teal" icon="grid" label="This month" value={stats ? kes(stats.monthMinor) : "—"} note="Fees received" />
       </StatCards>
       <section className="panel">
@@ -106,7 +118,17 @@ export function Fees({ choice, csrf, onAccessDenied }: { choice: Choice; csrf: s
           <p role="status">Loading fees…</p>
         ) : !data.rows.length ? (
           <div className="application-empty">
-            <h3>{query ? "No matching students" : filter === "owing" ? "Nobody owes fees" : filter === "cleared" ? "No cleared students yet" : "No students yet"}</h3>
+            <h3>
+              {query
+                ? "No matching students"
+                : filter === "owing"
+                  ? "Nobody owes fees"
+                  : filter === "overdue"
+                    ? "Nobody is behind on an instalment"
+                    : filter === "cleared"
+                      ? "No cleared students yet"
+                      : "No students yet"}
+            </h3>
             <p>{query ? "Try a different name, number or course." : "Students appear here once they are admitted to a course."}</p>
           </div>
         ) : (
@@ -145,6 +167,11 @@ export function Fees({ choice, csrf, onAccessDenied }: { choice: Choice; csrf: s
                     </td>
                     <td data-label="Balance" className="transaction-amount fee-balance">
                       {kes(r.balanceMinor)}
+                      {BigInt(r.overdueMinor) > 0n ? (
+                        <span className="fee-overdue-note">{kes(r.overdueMinor)} overdue</span>
+                      ) : (
+                        r.nextDueOn && <span>Next due {feeDay(r.nextDueOn)}</span>
+                      )}
                     </td>
                     <td data-label="Status">
                       <span className="status-badge" style={toneStyle(feeTone(r))}>
@@ -200,6 +227,9 @@ export function Fees({ choice, csrf, onAccessDenied }: { choice: Choice; csrf: s
             csrf={csrf}
             id={viewing}
             canCancel={Boolean(data?.canCancel)}
+            canDiscount={Boolean(data?.canDiscount)}
+            canPlan={Boolean(data?.canRecord)}
+            today={data?.today ?? ""}
             onClose={() => setViewing(null)}
             onChanged={() => setRevision((n) => n + 1)}
           />
@@ -344,11 +374,16 @@ function RecordPayment({
   );
 }
 
+type Pending = { kind: "payment"; item: FeePayment } | { kind: "discount"; item: FeeDiscount } | { kind: "add-discount" } | { kind: "plan" };
+
 function Statement({
   choice,
   csrf,
   id,
   canCancel,
+  canDiscount,
+  canPlan,
+  today,
   onClose,
   onChanged,
 }: {
@@ -356,27 +391,29 @@ function Statement({
   csrf: string;
   id: string;
   canCancel: boolean;
+  canDiscount: boolean;
+  canPlan: boolean;
+  today: string;
   onClose: () => void;
   onChanged: () => void;
 }) {
   const [revision, setRevision] = useState(0),
-    [cancelling, setCancelling] = useState<FeePayment | null>(null),
+    [pending, setPending] = useState<Pending | null>(null),
     [reason, setReason] = useState(""),
+    [amount, setAmount] = useState(""),
     [busy, setBusy] = useState(false);
   const { data, error } = useLoad<FeeStatementData>(choice, "/web/fees/statement", { id }, revision, () => {});
-  async function cancel(e: React.FormEvent) {
-    e.preventDefault();
-    if (!cancelling || busy) return;
+  const open = (next: Pending | null) => {
+    setPending(next);
+    setReason("");
+    setAmount("");
+  };
+  async function send(action: string, input: unknown, done: string) {
     setBusy(true);
     try {
-      await request("/web/fees/commands?" + contextQuery(choice), {
-        method: "POST",
-        csrf,
-        body: { operationId: crypto.randomUUID(), action: "payment.cancel", input: { paymentId: cancelling.paymentId, reason } },
-      });
-      notify.success(`Receipt ${cancelling.number} cancelled.`);
-      setCancelling(null);
-      setReason("");
+      await request("/web/fees/commands?" + contextQuery(choice), { method: "POST", csrf, body: { operationId: crypto.randomUUID(), action, input } });
+      notify.success(done);
+      open(null);
       setRevision((n) => n + 1);
       onChanged();
     } catch (err) {
@@ -385,6 +422,24 @@ function Statement({
       setBusy(false);
     }
   }
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pending || busy) return;
+    if (pending.kind === "payment") void send("payment.cancel", { paymentId: pending.item.paymentId, reason }, `Receipt ${pending.item.number} cancelled.`);
+    else if (pending.kind === "discount") void send("discount.cancel", { discountId: pending.item.id, reason }, "Discount cancelled.");
+    else if (pending.kind === "add-discount") {
+      let amountMinor: number;
+      try {
+        amountMinor = kesMinorOrZero(amount);
+      } catch {
+        notify.error("Enter the amount in shillings, for example 5000.");
+        return;
+      }
+      if (amountMinor <= 0) return void notify.error("Enter an amount greater than zero.");
+      void send("discount.add", { studentId: id, amountMinor, reason }, `Discount of ${kes(amountMinor)} added.`);
+    }
+  }
+  const owing = data?.student ? BigInt(data.student.balanceMinor) > 0n : false;
   return (
     <div className="classroom-dialog-body">
       <header className="course-dialog-header no-print">
@@ -399,6 +454,14 @@ function Statement({
         <p role="alert">{error}</p>
       ) : !data ? (
         <p role="status">Loading statement…</p>
+      ) : pending?.kind === "plan" && data.student ? (
+        <PlanEditor
+          data={data}
+          today={today}
+          busy={busy}
+          onCancel={() => open(null)}
+          onSave={(instalments) => void send("plan.set", { studentId: id, instalments }, instalments.length ? `Plan of ${instalments.length} instalments saved.` : "Plan removed.")}
+        />
       ) : (
         <>
           <FeeStatement
@@ -407,25 +470,77 @@ function Statement({
               canCancel &&
               p.status === "completed" &&
               p.paymentId && (
-                <button type="button" className="secondary danger-outline" onClick={() => setCancelling(p)}>
+                <button type="button" className="secondary danger-outline" onClick={() => open({ kind: "payment", item: p })}>
                   Cancel
                 </button>
               )
             }
-          />
-          {cancelling && (
-            <form className="fee-cancel no-print" onSubmit={(e) => void cancel(e)}>
-              <label>
-                Why is receipt {cancelling.number} ({kes(cancelling.amountMinor)}) being cancelled?
-                <input value={reason} onChange={(e) => setReason(e.target.value)} required maxLength={500} autoFocus placeholder="e.g. Recorded for the wrong student" />
-              </label>
-              <p className="text-secondary">The payment stays on record as cancelled and the amount is added back to the balance.</p>
-              <div className="application-actions">
-                <button type="button" className="secondary" onClick={() => setCancelling(null)} disabled={busy}>
-                  Keep payment
+            discountActions={
+              canDiscount
+                ? (d) => (
+                    <button type="button" className="secondary danger-outline" onClick={() => open({ kind: "discount", item: d })}>
+                      Cancel
+                    </button>
+                  )
+                : undefined
+            }
+            planActions={
+              canPlan && data.student && (owing || data.instalments.length > 0) ? (
+                <button type="button" className="secondary" onClick={() => open({ kind: "plan" })}>
+                  {data.instalments.length ? "Change plan" : "Set up a plan"}
                 </button>
-                <button type="submit" className="danger" disabled={busy || !reason.trim()}>
-                  {busy ? "Cancelling…" : "Cancel payment"}
+              ) : undefined
+            }
+          />
+          {canDiscount && owing && !pending && (
+            <div className="application-actions no-print">
+              <button type="button" className="secondary" onClick={() => open({ kind: "add-discount" })}>
+                Add discount
+              </button>
+            </div>
+          )}
+          {pending && pending.kind !== "plan" && (
+            <form className="fee-cancel no-print" onSubmit={submit}>
+              {pending.kind === "add-discount" ? (
+                <div className="fee-form">
+                  <label>
+                    Discount (KSh)
+                    <input inputMode="decimal" required autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} disabled={busy} />
+                    <span className="text-secondary">Up to the balance of {kes(data.student?.balanceMinor ?? "0")}.</span>
+                  </label>
+                  <label>
+                    Reason
+                    <input value={reason} onChange={(e) => setReason(e.target.value)} required maxLength={200} placeholder="e.g. Sibling discount, scholarship" disabled={busy} />
+                  </label>
+                </div>
+              ) : (
+                <label>
+                  {pending.kind === "payment"
+                    ? `Why is receipt ${pending.item.number} (${kes(pending.item.amountMinor)}) being cancelled?`
+                    : `Why is the ${kes(pending.item.amountMinor)} discount (${pending.item.reason}) being cancelled?`}
+                  <input
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    required
+                    maxLength={pending.kind === "payment" ? 500 : 200}
+                    autoFocus
+                    placeholder={pending.kind === "payment" ? "e.g. Recorded for the wrong student" : "e.g. Given by mistake"}
+                  />
+                </label>
+              )}
+              <p className="text-secondary">
+                {pending.kind === "payment"
+                  ? "The payment stays on record as cancelled and the amount is added back to the balance."
+                  : pending.kind === "discount"
+                    ? "The discount stays on record as cancelled and the amount is added back to the balance."
+                    : "The discount lowers what the student owes. It shows on their statement with the reason."}
+              </p>
+              <div className="application-actions">
+                <button type="button" className="secondary" onClick={() => open(null)} disabled={busy}>
+                  {pending.kind === "add-discount" ? "Cancel" : "Keep it"}
+                </button>
+                <button type="submit" className={pending.kind === "add-discount" ? "" : "danger"} disabled={busy || !reason.trim()}>
+                  {busy ? "Saving…" : pending.kind === "add-discount" ? "Add discount" : pending.kind === "payment" ? "Cancel payment" : "Cancel discount"}
                 </button>
               </div>
             </form>
@@ -435,3 +550,132 @@ function Statement({
     </div>
   );
 }
+
+// Adds months to a civil date, keeping the day where the month allows (31 Jan → 28 Feb).
+function addMonths(iso: string, months: number) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m + months, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + months, Math.min(d, last))).toISOString().slice(0, 10);
+}
+const shillings = (minor: bigint) => (Number(minor) / 100).toFixed(2).replace(/\.00$/, "");
+
+// The instalments cover the whole fee after discounts, deposit included, so what was already
+// paid becomes the first instalment when splitting.
+function PlanEditor({
+  data,
+  today,
+  busy,
+  onCancel,
+  onSave,
+}: {
+  data: FeeStatementData;
+  today: string;
+  busy: boolean;
+  onCancel: () => void;
+  onSave: (instalments: { dueOn: string; amountMinor: number }[]) => void;
+}) {
+  const s = data.student!;
+  const fee = BigInt(s.feeMinor),
+    paid = BigInt(s.paidMinor);
+  const [rows, setRows] = useState(() => data.instalments.map((x) => ({ dueOn: x.dueOn, amount: shillings(BigInt(x.amountMinor)) })));
+  const [count, setCount] = useState(3),
+    [start, setStart] = useState(() => addMonths(today, 1));
+  function split() {
+    const left = fee - paid,
+      n = BigInt(count),
+      each = (left / n / 100n) * 100n;
+    const next = paid > 0n ? [{ dueOn: s.lastPaidOn && s.lastPaidOn < start ? s.lastPaidOn : today, amount: shillings(paid) }] : [];
+    for (let i = 0; i < count; i++) next.push({ dueOn: addMonths(start, i), amount: shillings(i === count - 1 ? left - each * (n - 1n) : each) });
+    setRows(next);
+  }
+  let total = 0n,
+    invalid = false;
+  for (const r of rows)
+    try {
+      total += BigInt(kesMinorOrZero(r.amount));
+    } catch {
+      invalid = true;
+    }
+  const off = invalid || total !== fee;
+  const set = (i: number, key: "dueOn" | "amount", value: string) => setRows((all) => all.map((r, j) => (j === i ? { ...r, [key]: value } : r)));
+  return (
+    <form
+      className="fee-document"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!off) onSave(rows.map((r) => ({ dueOn: r.dueOn, amountMinor: kesMinorOrZero(r.amount) })));
+      }}
+    >
+      <div>
+        <h3 className="classroom-subheading">Instalment plan · {s.name}</h3>
+        <p className="text-secondary">
+          The instalments add up to the fee after discounts, {kes(s.feeMinor)}
+          {paid > 0n ? `, including the ${kes(s.paidMinor)} already paid` : ""}. Anything due before today and not yet paid shows as overdue.
+        </p>
+      </div>
+      <div className="fee-plan-split">
+        <label>
+          Split the balance into
+          <select value={count} onChange={(e) => setCount(Number(e.target.value))} disabled={busy}>
+            {[1, 2, 3, 4, 5, 6, 8, 10, 12].map((n) => (
+              <option key={n} value={n}>
+                {n} monthly {n === 1 ? "payment" : "payments"}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          First due
+          <input type="date" value={start} onChange={(e) => setStart(e.target.value)} disabled={busy} />
+        </label>
+        <button type="button" className="secondary" onClick={split} disabled={busy || !start || fee <= paid}>
+          Fill in
+        </button>
+      </div>
+      <div className="fee-plan-rows">
+        {rows.map((r, i) => (
+          <div className="fee-plan-row" key={i}>
+            <span className="text-secondary">{i + 1}.</span>
+            <input type="date" aria-label={`Instalment ${i + 1} due date`} value={r.dueOn} onChange={(e) => set(i, "dueOn", e.target.value)} required disabled={busy} />
+            <input inputMode="decimal" aria-label={`Instalment ${i + 1} amount (KSh)`} value={r.amount} onChange={(e) => set(i, "amount", e.target.value)} required disabled={busy} />
+            <button type="button" className="text-button" aria-label={`Remove instalment ${i + 1}`} onClick={() => setRows((all) => all.filter((_, j) => j !== i))} disabled={busy}>
+              ✕
+            </button>
+          </div>
+        ))}
+        {rows.length < 24 && (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => setRows((all) => [...all, { dueOn: all.length ? addMonths(all[all.length - 1].dueOn, 1) : start, amount: "" }])}
+            disabled={busy}
+          >
+            Add instalment
+          </button>
+        )}
+      </div>
+      <p className={"fee-plan-total" + (off && rows.length ? " is-off" : "")}>
+        <span>
+          Total <strong>{invalid ? "—" : kes(total.toString())}</strong> of {kes(s.feeMinor)}
+        </span>
+        {rows.length > 0 && off && !invalid && (
+          <span className="text-secondary">{total < fee ? `${kes((fee - total).toString())} still to place` : `${kes((total - fee).toString())} too much`}</span>
+        )}
+      </p>
+      <div className="application-actions">
+        {data.instalments.length > 0 && (
+          <button type="button" className="secondary danger-outline" onClick={() => onSave([])} disabled={busy}>
+            Remove plan
+          </button>
+        )}
+        <button type="button" className="secondary" onClick={onCancel} disabled={busy}>
+          Cancel
+        </button>
+        <button type="submit" disabled={busy || !rows.length || off}>
+          {busy ? "Saving…" : "Save plan"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
