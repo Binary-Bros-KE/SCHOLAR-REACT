@@ -454,9 +454,6 @@ export default function App() {
       <div className="entry">
         <SignInStory photo={signInPhoto} />
         <main className="entry-form">
-          <div className="mobile-brand">
-            <Brand />
-          </div>
           <div className="signin-box">
             <BrandMark className="signin-mark" />
             {schoolName ? (
